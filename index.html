@@ -688,23 +688,34 @@
       }
     };
 
-    window.playOrderBellChime = async function (forceTest = false) {
-      if (isBellMuted && !forceTest) return;
-      try {
-        if (window.Tone) {
+    
+      async function playOrderBellChime(force = false) {
+        if (isSoundMuted && !force) return;
+        try {
           await Tone.start();
+          // Warm, gentle iPhone-style tri-tone chime with soft decay
           const synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: "triangle" },
-            envelope: { attack: 0.01, decay: 0.4, sustain: 0.1, release: 0.8 }
+            oscillator: { type: "sine" },
+            envelope: {
+              attack: 0.015,
+              decay: 0.35,
+              sustain: 0.05,
+              release: 1.1,
+            },
           }).toDestination();
+          synth.volume.value = -8;
+
           const now = Tone.now();
-          synth.triggerAttackRelease("E5", "8n", now);
-          synth.triggerAttackRelease("A5", "4n", now + 0.16);
+          // Classic pleasant ascending tri-tone (G5 -> C6 -> E6) with subtle harmonic shimmer
+          synth.triggerAttackRelease(["G5", "G6"], "16n", now);
+          synth.triggerAttackRelease(["C6"], "16n", now + 0.13);
+          synth.triggerAttackRelease(["E6", "G6"], "8n", now + 0.26);
+        } catch (err) {
+          console.warn("Audio chime blocked until user interaction:", err);
         }
-      } catch (err) {
-        console.warn("Audio bell blocked until user interacts with page:", err);
       }
-    };
+      window.playOrderBellChime = playOrderBellChime;
+
 
     // =========================================================================
     // FIREBASE REAL-TIME SYNC LISTENERS
