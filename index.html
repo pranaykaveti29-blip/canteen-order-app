@@ -856,7 +856,7 @@
       const db = getFirestore(app);
 
       const DEFAULT_OWNER_PASSCODE = "canteen2026";
-      const SESSION_TTL_MS = 15 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
+      const SESSION_TTL_MS = 5 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
 
       // Unique per-browser device ID stored in sessionStorage/memory fallback
       function getDeviceToken() {
