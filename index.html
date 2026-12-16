@@ -1,558 +1,796 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Campus Cafeteria — Ordering App</title>
-  <!-- Tailwind CSS for responsive layout & clean styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tone.js for crisp web-audio bell chime when new orders arrive -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <!-- QRCode.js for generating scannable counter QR poster -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Google Fonts: Inter for crisp legibility & Patrick Hand for subtle menu-note warmth -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
-
-  <style>
-    /* Warm light-yellow desk background with subtle paper texture */
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #FEF7C3;
-      background-image:
-        radial-gradient(rgba(217, 179, 16, 0.08) 1px, transparent 0),
-        linear-gradient(180deg, #FFF9CC 0%, #FDF2A7 100%);
-      background-size: 20px 20px, 100% 100%;
-      min-height: 100vh;
-      color: #1F2937;
-    }
-
-    /* Floating white paper sheet with realistic multi-layered elevation shadow */
-    .floating-paper {
-      background-color: #FFFFFF;
-      box-shadow:
-        0 22px 50px -12px rgba(120, 90, 10, 0.22),
-        0 8px 20px -6px rgba(0, 0, 0, 0.08),
-        0 0 0 1px rgba(0, 0, 0, 0.04);
-      border-radius: 16px;
-      position: relative;
-    }
-
-    /* Subtle notebook/menu-card top accent strip inside the white sheet */
-    .paper-header-border {
-      border-bottom: 2px dashed #E5E7EB;
-    }
-
-    /* Custom square checkbox look matching the user's wireframe sketch */
-    .sketch-checkbox {
-      width: 20px;
-      height: 20px;
-      border: 2px solid #4B5563;
-      border-radius: 5px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-      background: #FFFFFF;
-      flex-shrink: 0;
-    }
-
-    .sketch-checkbox.checked {
-      background-color: #16A34A;
-      border-color: #16A34A;
-      color: #FFFFFF;
-    }
-
-    .handwritten-accent {
-      font-family: 'Patrick Hand', cursive;
-      letter-spacing: 0.02em;
-    }
-
-    /* Smooth view transitions */
-    .fade-in {
-      animation: fadeIn 0.2s ease-out;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
-</head>
-<body class="py-5 px-3 sm:py-10 sm:px-6 flex flex-col items-center">
-
-  <!-- FLOATING WHITE PAPER SHEET -->
-  <main class="floating-paper w-full max-w-2xl p-5 sm:p-8 transition-all">
-
-    <!-- SHARED PAPER TOP HEADER: Canteen Title / Name -->
-    <header class="paper-header-border pb-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-            College Cafeteria
-          </span>
-          <span id="cloud-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[11px] font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-green-600 animate-pulse"></span>
-            Live Sync
-          </span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Campus Cafeteria — Ordering App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for gentle iPhone-style tri-tone chime -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background: linear-gradient(160deg, #fefce8 0%, #fef9c3 55%, #fef08a 100%);
+        color: #18181b;
+      }
+      .floating-paper {
+        background: #ffffff;
+        border: 1px solid #fde68a;
+        box-shadow: 0 24px 50px -12px rgba(120, 53, 15, 0.1),
+          0 4px 14px -2px rgba(24, 24, 27, 0.04);
+        border-radius: 1.5rem;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        #printable-qr-area,
+        #printable-qr-area * {
+          visibility: visible;
+        }
+        #printable-qr-area {
+          position: fixed;
+          inset: 0;
+          margin: auto;
+          background: white;
+          padding: 2rem;
+          border: none !important;
+          box-shadow: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen py-5 px-3 sm:py-10 sm:px-6 flex flex-col items-center">
+    <!-- Floating Paper Main Container -->
+    <main class="floating-paper w-full max-w-2xl p-5 sm:p-8 transition-all">
+      <!-- Top Header -->
+      <header
+        class="flex items-start justify-between gap-4 pb-5 border-b border-dashed border-gray-200"
+      >
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"
+            >
+              College Cafeteria
+            </span>
+            <span
+              id="cloud-status-badge"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Live Sync
+            </span>
+          </div>
+          <h1
+            id="header-canteen-name"
+            class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900"
+          >
+            Campus Cafeteria
+          </h1>
         </div>
-        <h1 id="display-canteen-title" class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-          Campus Cafeteria
-        </h1>
-      </div>
 
-      <!-- Logged-in Student Pill (Visible only when a student is logged in) -->
-      <div id="student-session-bar" class="hidden items-center gap-2.5 bg-gray-100 px-3 py-1.5 rounded-xl border border-gray-200 self-start sm:self-auto">
-        <div class="text-left">
-          <div class="text-[10px] uppercase tracking-wider text-gray-500 font-semibold leading-tight">Roll Number</div>
-          <div id="display-logged-roll" class="text-sm font-bold text-gray-900 font-mono"></div>
-        </div>
-        <button
-          type="button"
-          onclick="logoutStudent()"
-          class="ml-1 px-2.5 py-1 text-xs font-semibold text-red-600 bg-white hover:bg-red-50 border border-red-200 rounded-lg transition cursor-pointer"
+        <!-- Subtle Call Button (Visible after Student Login) -->
+        <a
+          id="header-call-btn"
+          href="tel:+919876543210"
+          class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition"
+          title="Call Canteen Counter"
         >
-          Logout
+          <svg
+            class="w-3.5 h-3.5 text-emerald-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+            />
+          </svg>
+          <span id="header-phone-label">Call Canteen</span>
+        </a>
+      </header>
+
+      <!-- Custom Toast / Alert Box -->
+      <div
+        id="toast-banner"
+        class="hidden mt-4 p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all"
+      >
+        <span id="toast-message"></span>
+        <button
+          onclick="hideToast()"
+          class="text-xs font-bold uppercase tracking-wider opacity-70 hover:opacity-100 px-2 py-1"
+        >
+          Dismiss
         </button>
       </div>
-    </header>
 
-    <!-- ===================================================================== -->
-    <!-- 1. STUDENT VIEW                                                       -->
-    <!-- ===================================================================== -->
-    <section id="view-student" class="fade-in">
-
-      <!-- STEP A: ROLL NUMBER LOGIN SCREEN -->
-      <div id="student-login-box" class="py-6 sm:py-10 max-w-md mx-auto">
-        <div class="text-center mb-6">
-          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-2xl">
-            🍽️
+      <!-- ========================================================= -->
+      <!-- VIEW 1: STUDENT ROLL NUMBER LOGIN                         -->
+      <!-- ========================================================= -->
+      <section id="view-student-login" class="py-8 sm:py-12">
+        <div class="max-w-md mx-auto text-center space-y-2 mb-7">
+          <div
+            class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 mx-auto flex items-center justify-center mb-3"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+              />
+            </svg>
           </div>
           <h2 class="text-xl font-bold text-gray-900">Student Order Login</h2>
-          <p class="text-sm text-gray-600 mt-1">
-            Enter your college roll number to view today's menu and place your order.
+          <p class="text-sm text-gray-500">
+            Enter your 10-character college roll number to browse the menu and
+            place your order.
           </p>
         </div>
 
-        <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+        <form
+          onsubmit="handleStudentLogin(event)"
+          class="max-w-md mx-auto space-y-4"
+        >
           <div>
-            <label for="input-roll-number" class="block text-sm font-semibold text-gray-700 mb-1.5">
-              College Roll Number (10 Characters)
+            <label
+              for="roll-input"
+              class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5"
+            >
+              College Roll Number
             </label>
             <input
+              id="roll-input"
               type="text"
-              id="input-roll-number"
               maxlength="10"
-              placeholder="e.g., 25P81A0589 or 26P81A0501"
               autocomplete="off"
-              oninput="sanitizeRollInput(this)"
-              class="w-full px-4 py-3 rounded-xl border-2 border-gray-300 focus:border-amber-500 focus:outline-none text-base font-mono uppercase transition"
+              placeholder="e.g. 25P81A0589"
+              oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+              class="w-full px-4 py-3.5 rounded-xl border-2 border-gray-200 focus:border-amber-500 focus:outline-none text-base font-bold tracking-widest uppercase text-gray-900 placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 transition"
+              required
             />
+            <div class="flex items-center justify-between mt-1.5">
+              <span class="text-xs text-gray-400">
+                Valid batches:
+                <span id="batch-hint-label" class="font-semibold text-gray-600"
+                  >23, 24, 25, 26</span
+                >
+              </span>
+              <span id="roll-char-count" class="text-xs font-semibold text-gray-400"
+                >0 / 10</span
+              >
+            </div>
           </div>
 
-          <!-- Error Message Box ("Roll number already logged in" / Validation) -->
-          <div id="login-error-msg" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold flex items-center gap-2">
-            <span>⚠️</span>
-            <span id="login-error-text">Roll number already logged in</span>
+          <div
+            id="login-error-box"
+            class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-start gap-2"
+          >
+            <svg
+              class="w-4 h-4 shrink-0 mt-0.5 text-red-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
+            </svg>
+            <span id="login-error-text"></span>
           </div>
 
           <button
+            id="student-login-btn"
             type="submit"
-            id="btn-student-login"
-            class="w-full py-3 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-semibold text-base shadow-sm transition cursor-pointer"
+            class="w-full py-3.5 px-5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
           >
             Continue to Menu →
           </button>
         </form>
-      </div>
+      </section>
 
-      <!-- STEP B: STUDENT MENU & ORDERING FLOW (Shown after Roll Number Login) -->
-      <div id="student-menu-container" class="hidden space-y-6">
-
-        <!-- Order Placed Confirmation Banner -->
-        <div id="order-success-banner" class="hidden p-4 rounded-xl bg-green-50 border border-green-300 text-green-900 fade-in">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-2.5">
-              <span class="text-xl leading-none mt-0.5">✅</span>
-              <div>
-                <h3 class="font-bold text-sm sm:text-base">Order Sent to Canteen!</h3>
-                <p class="text-xs sm:text-sm text-green-800 mt-0.5">
-                  Sit back and relax. When your dish name is called out at the counter, pick it up and pay there.
-                </p>
-              </div>
+      <!-- ========================================================= -->
+      <!-- VIEW 2: STUDENT MENU & ORDERING                           -->
+      <!-- ========================================================= -->
+      <section id="view-student-menu" class="hidden pt-5 space-y-6">
+        <!-- Student Identity & Clock Banner -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 border border-gray-200/80 px-4 py-3 rounded-xl"
+        >
+          <div class="flex items-center gap-2.5">
+            <div
+              class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs"
+            >
+              ID
             </div>
-            <button type="button" onclick="hideOrderSuccess()" class="text-green-700 hover:text-green-950 text-sm font-bold px-2 py-1 cursor-pointer">✕</button>
-          </div>
-        </div>
-
-        <!-- SUB-PAGE 1: TODAY'S MENU (DAILY DISHES) -->
-        <div id="section-daily-menu" class="fade-in space-y-5">
-          <div class="flex items-center justify-between border-b border-gray-200 pb-2.5">
             <div>
-              <h2 class="text-xl font-bold text-gray-900">Today's Menu</h2>
-              <p class="text-xs text-gray-500">Select quantity (max 10) and choose Parcel or Eat In</p>
-            </div>
-            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">Daily Dishes</span>
-          </div>
-
-          <!-- Dynamic List of Daily Dishes -->
-          <div id="daily-dishes-list" class="divide-y divide-gray-100">
-            <p class="py-6 text-center text-sm text-gray-500">Loading menu...</p>
-          </div>
-
-          <!-- Bottom Navigation CTA to Special Dishes -->
-          <div class="pt-4 border-t-2 border-dashed border-gray-200 flex flex-col items-center">
-            <button
-              type="button"
-              onclick="openStudentSection('special')"
-              class="w-full sm:w-auto px-6 py-3 rounded-xl border-2 border-gray-900 bg-amber-50 hover:bg-amber-100 text-gray-900 font-bold handwritten-accent text-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              <span>✨ Want Something Special?</span>
-              <span class="text-sm font-sans">→</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SUB-PAGE 2: SPECIAL DISHES -->
-        <div id="section-special-menu" class="hidden fade-in space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
-            <button
-              type="button"
-              onclick="openStudentSection('daily')"
-              class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold transition cursor-pointer"
-            >
-              ← Back to Today's Menu
-            </button>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">Special Dishes</span>
-          </div>
-
-          <div>
-            <h2 class="text-xl font-bold text-gray-900">Special Dishes</h2>
-            <p class="text-xs text-gray-500">Chef's specials available today — select quantity (max 10) &amp; Parcel / Eat In</p>
-          </div>
-
-          <!-- Dynamic List of Special Dishes -->
-          <div id="special-dishes-list" class="divide-y divide-gray-100">
-            <!-- Rendered via JS -->
-          </div>
-
-          <!-- Bottom Navigation CTA to Birthday Section -->
-          <div class="pt-4 border-t-2 border-dashed border-gray-200 flex flex-col items-center">
-            <button
-              type="button"
-              onclick="openStudentSection('birthday')"
-              class="w-full sm:w-auto px-6 py-3 rounded-xl border-2 border-gray-900 bg-pink-50 hover:bg-pink-100 text-gray-900 font-bold handwritten-accent text-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              <span>🎂 Want to celebrate Birthday?</span>
-              <span class="text-sm font-sans">→</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SUB-PAGE 3: BIRTHDAY SECTION -->
-        <div id="section-birthday" class="hidden fade-in space-y-5">
-          <div class="flex items-center justify-between border-b border-gray-200 pb-3">
-            <button
-              type="button"
-              onclick="openStudentSection('special')"
-              class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold transition cursor-pointer"
-            >
-              ← Back to Special Dishes
-            </button>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-pink-100 text-pink-900">Birthday Cakes</span>
-          </div>
-
-          <div class="py-4 px-4 sm:px-6 rounded-2xl bg-amber-50/70 border-2 border-amber-200/80 space-y-4">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">🎂</span>
-              <h2 class="text-xl font-bold text-gray-900">Birthday Section</h2>
-            </div>
-
-            <p class="text-sm sm:text-base text-gray-800 leading-relaxed">
-              Describing the cake type, flavor, weight, and other needs directly with the canteen owner would be much better than describing it from here.
-            </p>
-
-            <p class="text-sm sm:text-base text-gray-800 font-medium leading-relaxed">
-              We suggest users contact the canteen owner directly for ordering birthday cakes.
-            </p>
-
-            <!-- Highlighted Timing Rule -->
-            <div class="p-3.5 rounded-xl bg-white border-l-4 border-amber-500 shadow-xs">
-              <div class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-0.5">Important Timing Note</div>
-              <p class="text-sm sm:text-base font-bold text-gray-900">
-                Note: Cake order placing should be done between <span class="underline decoration-amber-400 decoration-2">9:30 AM – 10:15 AM</span> (before 10:15 AM).
+              <p
+                class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold"
+              >
+                Active Student
+              </p>
+              <p
+                id="student-roll-display"
+                class="text-sm font-bold text-gray-900 tracking-wide"
+              >
+                —
               </p>
             </div>
-
-            <!-- Canteen Owner Contact Card -->
-            <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-gray-700 border-t border-amber-200/70">
-              <span>Canteen Counter / Owner Contact:</span>
-              <span id="display-owner-phone" class="font-mono font-bold text-base text-gray-900 bg-white px-3 py-1 rounded-lg border border-gray-200">
-                +91 98765 43210
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- STICKY ORDER SUMMARY BAR -->
-        <div id="student-checkout-bar" class="sticky bottom-3 z-10 bg-gray-900 text-white p-3.5 sm:p-4 rounded-2xl shadow-xl space-y-2.5">
-          <!-- Inline Validation Alert if Parcel or Eat In is missing -->
-          <div id="checkout-validation-msg" class="hidden p-2.5 rounded-xl bg-red-500/20 border border-red-400/50 text-red-200 text-xs sm:text-sm font-semibold flex items-center gap-2">
-            <span>⚠️</span>
-            <span id="checkout-validation-text">Please select Parcel or Eat In for all selected items.</span>
           </div>
 
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="text-xs text-gray-300">
-                <span id="cart-total-items" class="font-bold text-white">0</span> item(s) selected • Pay at counter
-              </div>
-              <div class="text-lg sm:text-xl font-extrabold tracking-tight">
-                Total: ₹<span id="cart-total-price">0</span>
-              </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <p class="text-[11px] text-gray-400 font-medium">Campus Clock</p>
+              <p
+                id="live-clock-display"
+                class="text-xs font-bold text-gray-700"
+              >
+                --:--
+              </p>
             </div>
-
             <button
-              type="button"
-              id="btn-place-order"
-              onclick="placeStudentOrder()"
-              disabled
-              class="px-6 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 disabled:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed text-gray-950 font-extrabold text-sm sm:text-base transition cursor-pointer shadow-sm"
+              onclick="handleStudentLogout(false)"
+              class="text-xs font-semibold text-gray-600 hover:text-red-600 bg-white border border-gray-200 hover:border-red-200 px-3 py-1.5 rounded-lg transition cursor-pointer"
+              title="End session so you can log in from another device"
             >
-              Place Order
+              Exit
             </button>
           </div>
         </div>
 
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- 2. CANTEEN OWNER VIEW (Hidden from students; unlocked via Staff link) -->
-    <!-- ===================================================================== -->
-    <section id="view-owner" class="hidden fade-in space-y-6">
-
-      <!-- Owner Header Controls -->
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-900 text-white px-4 py-3 rounded-xl">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider bg-amber-500 text-gray-950 px-2 py-0.5 rounded">Owner Portal</span>
-          <span class="text-sm font-semibold">Canteen Management</span>
+        <!-- Menu Section 1: Special Foods -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-gray-900">Special Foods</h3>
+              <span
+                id="special-status-badge"
+                class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
+              >
+                Open Now
+              </span>
+            </div>
+            <span class="text-xs text-gray-400">11:30 AM – 4:15 PM</span>
+          </div>
+          <div
+            id="special-menu-list"
+            class="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl bg-white overflow-hidden"
+          ></div>
         </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick="seedDefaultMenuToCloud()"
-            class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-amber-900/60 text-xs font-semibold text-gray-300 hover:text-amber-200 transition cursor-pointer"
+
+        <!-- Menu Section 2: General Menu -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-gray-900">General Menu</h3>
+              <span
+                id="general-status-badge"
+                class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+              >
+                Open Now
+              </span>
+            </div>
+            <span class="text-xs text-gray-400">11:30 AM – 4:15 PM</span>
+          </div>
+
+          <!-- Timing Notice Banner (Shown when outside 11:30 AM - 4:15 PM) -->
+          <div
+            id="general-closed-banner"
+            class="hidden bg-amber-50/90 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-900"
           >
-            Seed Demo Menu
+            <svg
+              class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <div>
+              <span class="font-bold">Cafeteria ordering is currently closed.</span>
+              Orders are only accepted between <span class="font-semibold">11:30 AM</span>
+              and <span class="font-semibold">4:15 PM</span>.
+            </div>
+          </div>
+
+          <div
+            id="general-menu-list"
+            class="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl bg-white overflow-hidden"
+          ></div>
+        </div>
+
+        <!-- Per-Item Cart Summary & Checkout -->
+        <div
+          class="bg-gray-50 border border-gray-200/90 rounded-2xl p-4 sm:p-5 space-y-4"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-gray-500"
+              >
+                Your Selected Items & Dining Mode
+              </span>
+              <span class="text-[11px] text-gray-400">
+                Choose Eat In or Parcel per item
+              </span>
+            </div>
+            <div
+              id="cart-items-breakdown"
+              class="space-y-2 text-xs text-gray-500"
+            >
+              No items selected yet.
+            </div>
+          </div>
+
+          <div class="border-t border-dashed border-gray-200 pt-3.5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <p class="text-xs text-gray-500 font-medium">
+                  Total Payable at Counter
+                </p>
+                <p
+                  id="cart-total-display"
+                  class="text-2xl font-extrabold text-gray-900"
+                >
+                  ₹0
+                </p>
+              </div>
+              <div class="text-right">
+                <span
+                  id="cart-count-display"
+                  class="text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-2.5 py-1 rounded-lg"
+                >
+                  0 items
+                </span>
+              </div>
+            </div>
+
+            <button
+              id="place-order-btn"
+              onclick="placeOrder()"
+              disabled
+              class="w-full py-3.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:bg-gray-200 disabled:text-gray-400 text-gray-950 font-bold text-sm transition shadow-sm disabled:shadow-none cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span>Place Order</span>
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: ORDER CONFIRMED RECEIPT                           -->
+      <!-- ========================================================= -->
+      <section id="view-order-confirmed" class="hidden py-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div
+            class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center"
+          >
+            <svg
+              class="w-8 h-8"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.5"
+                d="M5 13l4 4L19 7"
+              />
+            </svg>
+          </div>
+          <h2 class="text-xl font-extrabold text-gray-900">Order Confirmed!</h2>
+          <p class="text-xs text-gray-500">
+            Sent live to the canteen kitchen. Pay at the counter when picking up.
+          </p>
+        </div>
+
+        <div
+          class="bg-gray-50 border border-gray-200 rounded-2xl p-5 space-y-3 text-sm"
+        >
+          <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+            <span class="text-xs text-gray-500 font-semibold">Roll Number</span>
+            <span
+              id="receipt-roll"
+              class="font-extrabold text-gray-900 tracking-wider"
+              >—</span
+            >
+          </div>
+          <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+            <span class="text-xs text-gray-500 font-semibold">Order Type</span>
+            <span id="receipt-type" class="font-bold text-gray-800">—</span>
+          </div>
+          <div id="receipt-items" class="space-y-1.5 py-1 text-xs"></div>
+          <div
+            class="flex justify-between items-center pt-2 border-t border-dashed border-gray-300"
+          >
+            <span class="font-bold text-gray-700">Total to Pay</span>
+            <span
+              id="receipt-total"
+              class="text-lg font-extrabold text-gray-900"
+              >₹0</span
+            >
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button
+            onclick="orderMoreItems()"
+            class="flex-1 py-3 px-4 rounded-xl border-2 border-gray-200 hover:border-gray-900 text-gray-900 font-bold text-xs transition cursor-pointer"
+          >
+            + Order More Items
           </button>
           <button
-            type="button"
+            onclick="handleStudentLogout(false)"
+            class="flex-1 py-3 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs transition cursor-pointer"
+          >
+            Done & Exit
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: OWNER / STAFF PORTAL                              -->
+      <!-- ========================================================= -->
+      <section id="view-owner-portal" class="hidden pt-5 space-y-6">
+        <!-- Owner Top Bar -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 bg-gray-900 text-white px-4 py-3 rounded-xl"
+        >
+          <div class="flex items-center gap-2">
+            <span
+              class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-gray-950"
+              >Owner Portal</span
+            >
+            <span class="text-xs font-medium text-gray-300"
+              >Canteen Management</span
+            >
+          </div>
+          <button
             onclick="exitOwnerPortal()"
-            class="px-3 py-1 rounded-lg bg-white text-gray-900 hover:bg-gray-100 text-xs font-bold transition cursor-pointer"
+            class="text-xs font-semibold bg-white text-gray-900 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition cursor-pointer"
           >
             ← Back to Student View
           </button>
         </div>
-      </div>
 
-      <!-- Owner Sub-Navigation Tabs -->
-      <div class="flex flex-wrap border-b border-gray-200 gap-2">
-        <button
-          type="button"
-          id="tab-owner-orders"
-          onclick="switchOwnerTab('orders')"
-          class="px-4 py-2.5 text-sm font-bold border-b-2 border-gray-900 text-gray-900 cursor-pointer transition"
-        >
-          Incoming Orders (<span id="tab-orders-count">0</span>)
-        </button>
-        <button
-          type="button"
-          id="tab-owner-menu"
-          onclick="switchOwnerTab('menu')"
-          class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition"
-        >
-          Manage Menu &amp; Settings
-        </button>
-        <button
-          type="button"
-          id="tab-owner-qr"
-          onclick="switchOwnerTab('qr')"
-          class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 cursor-pointer transition"
-        >
-          Counter QR Poster
-        </button>
-      </div>
-
-      <!-- OWNER TAB 1: LIVE INCOMING ORDERS QUEUE -->
-      <div id="owner-panel-orders" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-gray-900">Active Orders to Prepare</h2>
-            <p class="text-xs text-gray-500">Plays a bell chime when a new order arrives. Tap Done to clear.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              id="btn-toggle-bell-mute"
-              onclick="toggleBellMute()"
-              class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition cursor-pointer"
-            >
-              🔊 Sound: ON
-            </button>
-            <button
-              type="button"
-              onclick="playOrderBellChime(true)"
-              class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition cursor-pointer"
-            >
-              🔔 Test Bell
-            </button>
-          </div>
-        </div>
-
-        <div id="owner-orders-list" class="space-y-3">
-          <!-- Rendered via JS -->
-        </div>
-      </div>
-
-      <!-- OWNER TAB 2: MANAGE MENU ITEMS & CANTEEN SETTINGS -->
-      <div id="owner-panel-menu" class="hidden space-y-6">
-
-        <!-- Edit Canteen Title, Contact Number & Owner Passcode -->
-        <div class="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-gray-700">Cafeteria Details &amp; Security</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Cafeteria Title / Name</label>
-              <input
-                type="text"
-                id="owner-input-title"
-                onchange="updateCanteenSettings()"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Birthday Cake Contact</label>
-              <input
-                type="text"
-                id="owner-input-phone"
-                onchange="updateCanteenSettings()"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-mono focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Owner Staff Passcode</label>
-              <input
-                type="text"
-                id="owner-input-passcode"
-                onchange="updateCanteenSettings()"
-                placeholder="Set secret passcode"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-mono font-bold text-amber-900 focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div class="sm:col-span-3">
-              <label class="block text-xs font-semibold text-gray-600 mb-1">Allowed Roll Number Year Prefixes (comma-separated)</label>
-              <input
-                type="text"
-                id="owner-input-prefixes"
-                onchange="updateCanteenSettings()"
-                placeholder="e.g., 23, 24, 25, 26"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-mono focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-          </div>
-          <p class="text-[11px] text-gray-500">Changes save automatically to the cloud as soon as you finish typing.</p>
-        </div>
-
-        <!-- Add New Dish Form -->
-        <form onsubmit="handleAddNewDish(event)" class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-900">+ Add New Dish</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-5">
-              <input
-                type="text"
-                id="new-dish-name"
-                placeholder="Dish name (e.g., Chicken Puff)"
-                required
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div class="sm:col-span-3">
-              <input
-                type="number"
-                id="new-dish-price"
-                placeholder="Price (₹)"
-                min="1"
-                required
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div class="sm:col-span-4">
-              <select
-                id="new-dish-category"
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium focus:border-amber-500 focus:outline-none"
-              >
-                <option value="daily">Today's Menu (Daily)</option>
-                <option value="special">Special Dishes</option>
-              </select>
-            </div>
-          </div>
+        <!-- Owner Navigation Tabs -->
+        <div class="flex border-b border-gray-200 overflow-x-auto no-scrollbar">
           <button
-            type="submit"
-            class="px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition cursor-pointer"
+            id="tab-btn-orders"
+            onclick="switchOwnerTab('orders')"
+            class="px-4 py-2.5 text-xs font-bold border-b-2 border-gray-900 text-gray-900 whitespace-nowrap cursor-pointer"
           >
-            Add Dish to Menu
+            Incoming Orders (<span id="owner-order-count">0</span>)
           </button>
-        </form>
-
-        <!-- Edit Existing Menu Items -->
-        <div class="space-y-2.5">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-gray-700">Edit Existing Dishes (Live Cloud Updates)</h3>
-          <div id="owner-menu-list" class="space-y-2">
-            <!-- Rendered via JS -->
-          </div>
-        </div>
-
-      </div>
-
-      <!-- OWNER TAB 3: PRINTABLE COUNTER QR POSTER -->
-      <div id="owner-panel-qr" class="hidden space-y-4">
-        <div id="qr-printable-card" class="p-6 sm:p-8 rounded-2xl bg-amber-50/60 border-2 border-dashed border-gray-400 text-center space-y-4 max-w-md mx-auto">
-          <div class="inline-block px-3 py-1 rounded-full bg-gray-900 text-white text-xs font-bold uppercase tracking-wider">
-            Skip the Queue • Order From Your Phone
-          </div>
-          <h3 id="qr-poster-title" class="text-2xl font-extrabold text-gray-900">Campus Cafeteria</h3>
-          <p class="text-xs sm:text-sm text-gray-700">
-            Scan with your phone camera, enter your 10-character Roll Number, and place your order. Pay at the counter when called!
-          </p>
-          <div class="bg-white p-4 rounded-2xl inline-block shadow-sm border border-gray-200">
-            <div id="canteen-qr-container" class="flex items-center justify-center"></div>
-          </div>
-          <div class="text-[11px] font-mono text-gray-500 break-all" id="qr-poster-url"></div>
-        </div>
-
-        <div class="flex justify-center">
           <button
-            type="button"
+            id="tab-btn-menu"
+            onclick="switchOwnerTab('menu')"
+            class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap cursor-pointer"
+          >
+            Manage Menu & Settings
+          </button>
+          <button
+            id="tab-btn-qr"
+            onclick="switchOwnerTab('qr')"
+            class="px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap cursor-pointer"
+          >
+            Counter QR Poster
+          </button>
+        </div>
+
+        <!-- Tab 1: Incoming Orders -->
+        <div id="owner-tab-orders" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-gray-900">
+                Active Orders to Prepare
+              </h3>
+              <p class="text-xs text-gray-500">
+                Plays a soft chime when a new order arrives. Tap Done to clear.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="toggle-mute-btn"
+                onclick="toggleSoundMute()"
+                class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer"
+              >
+                🔊 Sound: ON
+              </button>
+              <button
+                onclick="playOrderBellChime(true)"
+                class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition cursor-pointer"
+              >
+                🔔 Test Chime
+              </button>
+            </div>
+          </div>
+
+          <div id="owner-orders-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab 2: Manage Menu & Settings -->
+        <div id="owner-tab-menu" class="hidden space-y-6">
+          <!-- Cafeteria Details & Security Settings -->
+          <form
+            onsubmit="saveCafeteriaSettings(event)"
+            class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-3"
+          >
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700">
+              Cafeteria Details & Security
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Cafeteria Name</label
+                >
+                <input
+                  type="text"
+                  id="setting-canteen-name"
+                  required
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Counter Phone Number</label
+                >
+                <input
+                  type="text"
+                  id="setting-canteen-phone"
+                  required
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Owner Staff Passcode</label
+                >
+                <input
+                  type="text"
+                  id="setting-owner-passcode"
+                  required
+                  minlength="4"
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Allowed Roll Batch Years</label
+                >
+                <input
+                  type="text"
+                  id="setting-allowed-batches"
+                  required
+                  placeholder="23,24,25,26"
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Save Settings
+            </button>
+          </form>
+
+          <!-- Add / Edit Dish Form -->
+          <form
+            onsubmit="saveDishItem(event)"
+            class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-3"
+          >
+            <div class="flex items-center justify-between">
+              <h4
+                id="dish-form-title"
+                class="text-xs font-bold uppercase tracking-wider text-gray-700"
+              >
+                Add New Dish
+              </h4>
+              <button
+                type="button"
+                id="cancel-edit-btn"
+                onclick="resetDishForm()"
+                class="hidden text-xs font-semibold text-gray-500 hover:text-gray-800 underline cursor-pointer"
+              >
+                Cancel Edit
+              </button>
+            </div>
+            <input type="hidden" id="edit-dish-id" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Dish Name</label
+                >
+                <input
+                  type="text"
+                  id="input-dish-name"
+                  required
+                  placeholder="e.g. Chocolate Cake"
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Price (₹)</label
+                >
+                <input
+                  type="number"
+                  id="input-dish-price"
+                  required
+                  min="1"
+                  placeholder="45"
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1"
+                  >Menu Section</label
+                >
+                <select
+                  id="input-dish-category"
+                  class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white focus:border-gray-900 focus:outline-none"
+                >
+                  <option value="special">
+                    Special Food (11:30 AM – 4:15 PM)
+                  </option>
+                  <option value="general">
+                    General Menu (11:30 AM – 4:15 PM)
+                  </option>
+                </select>
+              </div>
+            </div>
+            <button
+              type="submit"
+              id="save-dish-btn"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-bold transition cursor-pointer"
+            >
+              + Add Dish to Live Menu
+            </button>
+          </form>
+
+          <!-- Current Menu Items List -->
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">
+              Current Live Menu Items
+            </h4>
+            <div
+              id="owner-menu-list"
+              class="divide-y divide-gray-100 border border-gray-200 rounded-2xl bg-white overflow-hidden"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Counter QR Poster -->
+        <div id="owner-tab-qr" class="hidden space-y-4 text-center">
+          <div
+            id="printable-qr-area"
+            class="max-w-sm mx-auto bg-white border-2 border-gray-900 rounded-3xl p-6 space-y-4"
+          >
+            <span
+              class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider"
+            >
+              Skip the Queue
+            </span>
+            <h3
+              id="qr-poster-title"
+              class="text-2xl font-extrabold text-gray-900"
+            >
+              Campus Cafeteria
+            </h3>
+            <p class="text-xs text-gray-500">
+              Scan with your phone camera to order from your seat. Pay at the
+              counter on pickup.
+            </p>
+            <div
+              class="p-3 bg-gray-50 border border-gray-200 rounded-2xl inline-block"
+            >
+              <img
+                id="qr-poster-img"
+                src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://pranaykaveti29-blip.github.io/canteen-order-app/"
+                alt="Canteen Ordering QR Code"
+                class="w-48 h-48 mx-auto rounded-lg"
+                onerror="this.src='https://placehold.co/220x220/f3f4f6/111827?text=Scan+to+Order'"
+              />
+            </div>
+            <p class="text-[11px] font-mono text-gray-500 break-all">
+              https://pranaykaveti29-blip.github.io/canteen-order-app/
+            </p>
+          </div>
+
+          <button
             onclick="window.print()"
-            class="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+            class="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold transition cursor-pointer"
           >
             🖨️ Print Counter QR Poster
           </button>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- DISCREET OWNER PASSCODE MODAL (Opens when clicking Staff in footer) -->
-    <div id="owner-auth-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-200 space-y-4 fade-in">
+      <!-- Footer -->
+      <footer
+        class="mt-8 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400"
+      >
+        <span>Pay at counter on pickup • No tokens</span>
+        <button
+          onclick="openOwnerModal()"
+          class="text-gray-400 hover:text-gray-700 underline underline-offset-2 transition cursor-pointer"
+        >
+          Staff
+        </button>
+      </footer>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- OWNER PASSCODE MODAL                                      -->
+    <!-- ========================================================= -->
+    <div
+      id="owner-auth-modal"
+      class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white border border-gray-200 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4"
+      >
         <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold text-gray-900">Canteen Staff Access</h3>
-          <button type="button" onclick="closeOwnerModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg px-2 cursor-pointer">✕</button>
+          <h3 class="text-base font-extrabold text-gray-900">
+            Canteen Staff Access
+          </h3>
+          <button
+            onclick="closeOwnerModal()"
+            class="text-gray-400 hover:text-gray-700 p-1 cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
-        <p class="text-xs text-gray-600">
-          Enter the canteen owner passcode to view incoming orders and edit the menu.
+        <p class="text-xs text-gray-500">
+          Enter the canteen owner passcode to view incoming orders and manage
+          the menu.
         </p>
         <form onsubmit="verifyOwnerPasscode(event)" class="space-y-3">
           <input
@@ -560,9 +798,12 @@
             id="input-owner-passcode"
             placeholder="Enter passcode"
             autocomplete="off"
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-gray-300 focus:border-gray-900 focus:outline-none text-sm"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-gray-300 focus:border-gray-900 focus:outline-none text-sm font-semibold"
           />
-          <div id="owner-auth-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
+          <div
+            id="owner-auth-error"
+            class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg"
+          >
             Incorrect passcode. Access denied.
           </div>
           <div class="flex items-center justify-end gap-2 pt-1">
@@ -584,837 +825,1050 @@
       </div>
     </div>
 
-    <!-- SUBTLE PAPER CARD FOOTER WITH DISCREET STAFF ACCESS -->
-    <div class="mt-8 pt-4 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
-      <span>Pay at counter on pickup • No tokens</span>
-      <button
-        id="footer-staff-trigger"
-        type="button"
-        onclick="openOwnerModal()"
-        class="hover:text-gray-600 underline decoration-dotted cursor-pointer transition"
-      >
-        Staff
-      </button>
-    </div>
+    <!-- ========================================================= -->
+    <!-- FIREBASE CLOUD FIRESTORE & APPLICATION LOGIC              -->
+    <!-- ========================================================= -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import {
+        getFirestore,
+        collection,
+        doc,
+        setDoc,
+        addDoc,
+        updateDoc,
+        deleteDoc,
+        onSnapshot,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  </main>
+      // Firebase Configuration for campus-cafeteria-56092
+      const firebaseConfig = {
+        apiKey: "AIzaSyCH8rkCE3-gE88GYzuuNkahrxfZE6Q4MDk",
+        authDomain: "campus-cafeteria-56092.firebaseapp.com",
+        projectId: "campus-cafeteria-56092",
+        storageBucket: "campus-cafeteria-56092.firebasestorage.app",
+        messagingSenderId: "567111209721",
+        appId: "1:567111209721:web:c1b4fd052fd0a911ba8828",
+        measurementId: "G-WDF6SNNFBT",
+      };
 
-  <!-- FIREBASE CLOUD FIRESTORE INTEGRATION (ES MODULE) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      getDoc,
-      getDocs,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      onSnapshot,
-      query,
-      orderBy,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
 
-    // Your Firebase Project Configuration (campus-cafeteria-56092)
-    const firebaseConfig = {
-      apiKey: "AIzaSyCH8rkCE3-gE88GYzuuNkahrxfZE6Q4MDk",
-      authDomain: "campus-cafeteria-56092.firebaseapp.com",
-      projectId: "campus-cafeteria-56092",
-      storageBucket: "campus-cafeteria-56092.firebasestorage.app",
-      messagingSenderId: "567111209721",
-      appId: "1:567111209721:web:c1b4fd052fd0a911ba8828",
-      measurementId: "G-WDF6SNNFBT"
-    };
+      const DEFAULT_OWNER_PASSCODE = "canteen2026";
+      const SESSION_TTL_MS = 15 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    // =========================================================================
-    // CONSTANTS & APPLICATION STATE
-    // =========================================================================
-    const DEFAULT_OWNER_PASSCODE = "canteen2026";
-    const DEFAULT_ALLOWED_PREFIXES = ["23", "24", "25", "26"];
-    const MAX_DISH_QTY = 10;
-    const SESSION_STORAGE_ROLL_KEY = "campus_cafeteria_student_roll";
-
-    const DEFAULT_MENU_ITEMS = [
-      { name: "Veg Fried Rice", price: 60, category: "daily" },
-      { name: "Egg Fried Rice", price: 70, category: "daily" },
-      { name: "Chicken Fried Rice", price: 90, category: "daily" },
-      { name: "Masala Dosa", price: 45, category: "daily" },
-      { name: "Idli Sambar (2 Pcs)", price: 30, category: "daily" },
-      { name: "Veg Puff", price: 20, category: "daily" },
-      { name: "Samosa (2 Pcs)", price: 25, category: "daily" },
-      { name: "Paneer Biryani", price: 110, category: "special" },
-      { name: "Chicken Dum Biryani", price: 130, category: "special" },
-      { name: "Chilli Paneer Dry", price: 95, category: "special" },
-      { name: "Cold Coffee", price: 50, category: "special" }
-    ];
-
-    let appState = {
-      canteenTitle: "Campus Cafeteria",
-      ownerPhone: "+91 98765 43210",
-      ownerPasscode: DEFAULT_OWNER_PASSCODE,
-      allowedPrefixes: [...DEFAULT_ALLOWED_PREFIXES],
-      currentStudentRoll: sessionStorage.getItem(SESSION_STORAGE_ROLL_KEY) || null,
-      menuItems: [],
-      orders: []
-    };
-
-    // Temporary cart selections for current student session: { [dishId]: { qty: number, mode: 'parcel' | 'eatin' | null } }
-    let cartSelections = {};
-    let isOwnerAuthenticated = false;
-    let isBellMuted = false;
-    let previousOrderCount = -1;
-    let qrCodeInstance = null;
-
-    // =========================================================================
-    // AUDIO BELL CHIME (TONE.JS)
-    // =========================================================================
-    window.toggleBellMute = function () {
-      isBellMuted = !isBellMuted;
-      const btn = document.getElementById("btn-toggle-bell-mute");
-      if (btn) {
-        if (isBellMuted) {
-          btn.textContent = "🔇 Muted";
-          btn.className = "px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold transition cursor-pointer";
-        } else {
-          btn.textContent = "🔊 Sound: ON";
-          btn.className = "px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition cursor-pointer";
+      // Unique per-browser device ID stored in sessionStorage/memory fallback
+      function getDeviceToken() {
+        try {
+          let token = sessionStorage.getItem("canteen_device_token");
+          if (!token) {
+            token = "dev_" + Math.random().toString(36).slice(2, 11);
+            sessionStorage.setItem("canteen_device_token", token);
+          }
+          return token;
+        } catch (e) {
+          if (!window._memDeviceToken) {
+            window._memDeviceToken =
+              "dev_" + Math.random().toString(36).slice(2, 11);
+          }
+          return window._memDeviceToken;
         }
       }
-    };
+      const DEVICE_TOKEN = getDeviceToken();
 
-    
-      async function playOrderBellChime(force = false) {
-        if (isSoundMuted && !force) return;
+      const DEFAULT_MENU_ITEMS = [
+        {
+          id: "sp-1",
+          name: "Chocolate Truffle Cake",
+          price: 45,
+          category: "special",
+        },
+        {
+          id: "sp-2",
+          name: "Fresh Veg Puff",
+          price: 25,
+          category: "special",
+        },
+        {
+          id: "sp-3",
+          name: "Masala Samosa (2 pcs)",
+          price: 20,
+          category: "special",
+        },
+        {
+          id: "gn-1",
+          name: "Veg Fried Rice",
+          price: 60,
+          category: "general",
+        },
+        {
+          id: "gn-2",
+          name: "Paneer Biryani",
+          price: 110,
+          category: "general",
+        },
+        {
+          id: "gn-3",
+          name: "Chicken Noodles",
+          price: 80,
+          category: "general",
+        },
+        {
+          id: "gn-4",
+          name: "Chapati & Dal Curry",
+          price: 50,
+          category: "general",
+        },
+      ];
+
+      let appState = {
+        canteenName: "Campus Cafeteria",
+        canteenPhone: "+91 98765 43210",
+        ownerPasscode: DEFAULT_OWNER_PASSCODE,
+        allowedBatches: "23,24,25,26",
+        menu: [],
+        orders: [],
+        activeSessions: {},
+        currentStudentRoll: null,
+        // cart stores { [itemId]: { qty: number, mode: 'Eat In' | 'Parcel' } }
+        cart: {},
+        isOwnerAuthenticated: false,
+        isSoundMuted: false,
+      };
+
+      let initialOrdersLoaded = false;
+      let knownOrderIds = new Set();
+      let bellSynth = null;
+
+      // =========================================================
+      // LIVE CLOCK & MENU TIMING (11:30 AM - 4:15 PM FOR ALL ORDERS)
+      // =========================================================
+      function isOrderingOpen() {
+        const now = new Date();
+        const totalMinutes = now.getHours() * 60 + now.getMinutes();
+        const openMinutes = 11 * 60 + 30; // 11:30 AM (690)
+        const closeMinutes = 16 * 60 + 15; // 4:15 PM (975)
+        return totalMinutes >= openMinutes && totalMinutes <= closeMinutes;
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const el = document.getElementById("live-clock-display");
+        if (el) {
+          el.textContent = now.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        }
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // =========================================================
+      // STUDENT ROLL NUMBER LOGIN & SMART SINGLE-SESSION LOCK
+      // =========================================================
+      document
+        .getElementById("roll-input")
+        .addEventListener("input", function () {
+          document.getElementById(
+            "roll-char-count"
+          ).textContent = `${this.value.length} / 10`;
+          document.getElementById("login-error-box").classList.add("hidden");
+        });
+
+      async function handleStudentLogin(e) {
+        e.preventDefault();
+        const input = document.getElementById("roll-input");
+        const errorBox = document.getElementById("login-error-box");
+        const errorText = document.getElementById("login-error-text");
+        const btn = document.getElementById("student-login-btn");
+
+        const roll = input.value.trim().toUpperCase();
+
+        // 1. Check exact 10-character alphanumeric format
+        if (!/^[A-Z0-9]{10}$/.test(roll)) {
+          errorText.textContent =
+            "Roll number must be exactly 10 alphanumeric characters (e.g. 25P81A0589).";
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        // 2. Check allowed batch year prefix (e.g. 23, 24, 25, 26)
+        const allowedPrefixes = appState.allowedBatches
+          .split(",")
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean);
+        const batchPrefix = roll.slice(0, 2);
+        if (!allowedPrefixes.includes(batchPrefix)) {
+          errorText.textContent = `Invalid batch prefix "${batchPrefix}". Roll number must start with: ${allowedPrefixes.join(
+            ", "
+          )}.`;
+          errorBox.classList.remove("hidden");
+          return;
+        }
+
+        // 3. Check active session in Firestore (allow same device OR expired >15m session)
+        const existingSession = appState.activeSessions[roll];
+        if (existingSession) {
+          const isSameDevice = existingSession.deviceToken === DEVICE_TOKEN;
+          const isExpired =
+            Date.now() - (existingSession.loggedInAt || 0) > SESSION_TTL_MS;
+
+          if (!isSameDevice && !isExpired) {
+            errorText.textContent =
+              "Roll number already logged in on another device. Tap Exit there or wait 15 minutes.";
+            errorBox.classList.remove("hidden");
+            return;
+          }
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
         try {
-          await Tone.start();
-          // Warm, gentle iPhone-style tri-tone chime with soft decay
-          const synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: "sine" },
-            envelope: {
-              attack: 0.015,
-              decay: 0.35,
-              sustain: 0.05,
-              release: 1.1,
-            },
-          }).toDestination();
-          synth.volume.value = -8;
+          if (existingSession) {
+            await deleteDoc(doc(db, "activeSessions", roll));
+          }
+          await setDoc(doc(db, "activeSessions", roll), {
+            deviceToken: DEVICE_TOKEN,
+            loggedInAt: Date.now(),
+          });
 
-          const now = Tone.now();
-          // Classic pleasant ascending tri-tone (G5 -> C6 -> E6) with subtle harmonic shimmer
-          synth.triggerAttackRelease(["G5", "G6"], "16n", now);
-          synth.triggerAttackRelease(["C6"], "16n", now + 0.13);
-          synth.triggerAttackRelease(["E6", "G6"], "8n", now + 0.26);
+          appState.currentStudentRoll = roll;
+          appState.cart = {};
+          document.getElementById("student-roll-display").textContent = roll;
+          errorBox.classList.add("hidden");
+          renderStudentMenu();
+          switchView("view-student-menu");
         } catch (err) {
-          console.warn("Audio chime blocked until user interaction:", err);
+          console.error("Login error:", err);
+          errorText.textContent =
+            "Could not connect to server. Please check your internet and try again.";
+          errorBox.classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Continue to Menu →";
+        }
+      }
+      window.handleStudentLogin = handleStudentLogin;
+
+      async function handleStudentLogout(silent = false) {
+        const roll = appState.currentStudentRoll;
+        appState.currentStudentRoll = null;
+        appState.cart = {};
+        document.getElementById("roll-input").value = "";
+        document.getElementById("roll-char-count").textContent = "0 / 10";
+        switchView("view-student-login");
+
+        if (roll) {
+          try {
+            await deleteDoc(doc(db, "activeSessions", roll));
+          } catch (err) {
+            console.warn("Session cleanup error:", err);
+          }
+        }
+        if (!silent) {
+          showToast("Logged out. Your roll number session is now released.");
+        }
+      }
+      window.handleStudentLogout = handleStudentLogout;
+
+      function orderMoreItems() {
+        appState.cart = {};
+        renderStudentMenu();
+        switchView("view-student-menu");
+      }
+      window.orderMoreItems = orderMoreItems;
+
+      // =========================================================
+      // STUDENT CART (PER-ITEM EAT IN / PARCEL) & CHECKOUT
+      // =========================================================
+      function updateCartQty(itemId, delta) {
+        const currentEntry = appState.cart[itemId] || {
+          qty: 0,
+          mode: "Eat In",
+        };
+        const nextQty = currentEntry.qty + delta;
+        if (nextQty <= 0) {
+          delete appState.cart[itemId];
+        } else {
+          appState.cart[itemId] = {
+            qty: nextQty,
+            mode: currentEntry.mode,
+          };
+        }
+        renderStudentMenu();
+      }
+      window.updateCartQty = updateCartQty;
+
+      function setItemDiningMode(itemId, mode) {
+        if (!appState.cart[itemId]) return;
+        appState.cart[itemId].mode = mode;
+        renderCartSummary();
+      }
+      window.setItemDiningMode = setItemDiningMode;
+
+      function renderStudentMenu() {
+        const specialContainer = document.getElementById("special-menu-list");
+        const generalContainer = document.getElementById("general-menu-list");
+        const orderingOpen = isOrderingOpen();
+
+        const specialBadge = document.getElementById("special-status-badge");
+        const badge = document.getElementById("general-status-badge");
+        const closedBanner = document.getElementById("general-closed-banner");
+
+        if (orderingOpen) {
+          specialBadge.textContent = "Open Now";
+          specialBadge.className =
+            "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+          badge.textContent = "Open Now";
+          badge.className =
+            "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+          closedBanner.classList.add("hidden");
+        } else {
+          specialBadge.textContent = "Closed Now";
+          specialBadge.className =
+            "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700";
+          badge.textContent = "Closed Now";
+          badge.className =
+            "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700";
+          closedBanner.classList.remove("hidden");
+        }
+
+        const specialItems = appState.menu.filter(
+          (i) => i.category === "special"
+        );
+        const generalItems = appState.menu.filter(
+          (i) => i.category !== "special"
+        );
+
+        const renderRow = (item, isDisabled) => {
+          const qty = appState.cart[item.id]?.qty || 0;
+          return `
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 ${
+              isDisabled ? "opacity-55 bg-gray-50/70" : "hover:bg-gray-50/60"
+            } transition">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(
+                  item.name
+                )}</p>
+                <p class="text-xs font-bold text-gray-600 mt-0.5">₹${item.price}</p>
+              </div>
+              <div class="shrink-0">
+                ${
+                  isDisabled
+                    ? `<span class="text-[11px] font-semibold text-gray-400 bg-gray-100 px-2.5 py-1.5 rounded-lg">Opens 11:30 AM</span>`
+                    : qty === 0
+                    ? `<button onclick="updateCartQty('${item.id}', 1)" class="px-3.5 py-1.5 rounded-xl border border-gray-300 hover:border-gray-900 bg-white text-xs font-bold text-gray-900 transition cursor-pointer">+ Add</button>`
+                    : `<div class="flex items-center gap-2 bg-amber-50 border border-amber-300 rounded-xl px-2 py-1">
+                        <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white hover:bg-amber-100 text-gray-900 font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer">−</button>
+                        <span class="text-xs font-extrabold text-gray-900 min-w-[1.25rem] text-center">${qty}</span>
+                        <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer">+</button>
+                      </div>`
+                }
+              </div>
+            </div>
+          `;
+        };
+
+        specialContainer.innerHTML = specialItems.length
+          ? specialItems.map((item) => renderRow(item, !orderingOpen)).join("")
+          : `<p class="p-4 text-xs text-gray-400 text-center">No special foods added yet.</p>`;
+
+        generalContainer.innerHTML = generalItems.length
+          ? generalItems.map((item) => renderRow(item, !orderingOpen)).join("")
+          : `<p class="p-4 text-xs text-gray-400 text-center">No general menu items added yet.</p>`;
+
+        renderCartSummary();
+      }
+
+      function renderCartSummary() {
+        const breakdownEl = document.getElementById("cart-items-breakdown");
+        const totalEl = document.getElementById("cart-total-display");
+        const countEl = document.getElementById("cart-count-display");
+        const placeBtn = document.getElementById("place-order-btn");
+
+        const entries = Object.entries(appState.cart)
+          .map(([id, entry]) => {
+            const item = appState.menu.find((m) => m.id === id);
+            return item ? { ...item, qty: entry.qty, mode: entry.mode } : null;
+          })
+          .filter(Boolean);
+
+        if (entries.length === 0) {
+          breakdownEl.innerHTML = `<p class="text-xs text-gray-400">No items selected yet.</p>`;
+          totalEl.textContent = "₹0";
+          countEl.textContent = "0 items";
+          placeBtn.disabled = true;
+          return;
+        }
+
+        let totalAmount = 0;
+        let totalCount = 0;
+
+        breakdownEl.innerHTML = entries
+          .map((item) => {
+            const sub = item.price * item.qty;
+            totalAmount += sub;
+            totalCount += item.qty;
+            const isParcel = item.mode === "Parcel";
+            return `
+              <div class="bg-white border border-gray-200/80 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-semibold text-gray-800">${escapeHtml(
+                    item.name
+                  )} × ${item.qty}</span>
+                  <span class="ml-1.5 font-bold text-gray-900">₹${sub}</span>
+                </div>
+                <div class="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg">
+                  <button
+                    type="button"
+                    onclick="setItemDiningMode('${item.id}', 'Eat In')"
+                    class="px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      !isParcel
+                        ? "bg-white text-gray-900 shadow-2xs"
+                        : "text-gray-500 hover:text-gray-800"
+                    }"
+                  >
+                    Eat In
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setItemDiningMode('${item.id}', 'Parcel')"
+                    class="px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                      isParcel
+                        ? "bg-amber-500 text-gray-950 shadow-2xs"
+                        : "text-gray-500 hover:text-gray-800"
+                    }"
+                  >
+                    Parcel
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        totalEl.textContent = `₹${totalAmount}`;
+        countEl.textContent = `${totalCount} ${
+          totalCount === 1 ? "item" : "items"
+        }`;
+        placeBtn.disabled = false;
+      }
+
+      async function placeOrder() {
+        if (!appState.currentStudentRoll) return;
+        const btn = document.getElementById("place-order-btn");
+
+        const entries = Object.entries(appState.cart)
+          .map(([id, entry]) => {
+            const item = appState.menu.find((m) => m.id === id);
+            return item
+              ? {
+                  name: item.name,
+                  price: item.price,
+                  qty: entry.qty,
+                  mode: entry.mode,
+                }
+              : null;
+          })
+          .filter(Boolean);
+
+        if (entries.length === 0) return;
+
+        if (!isOrderingOpen()) {
+          showToast(
+            "Cafeteria ordering is only open from 11:30 AM to 4:15 PM.",
+            true
+          );
+          renderStudentMenu();
+          return;
+        }
+
+        const totalAmount = entries.reduce((sum, i) => sum + i.price * i.qty, 0);
+        const nowStr = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        const modes = [...new Set(entries.map((i) => i.mode))];
+        const summaryType =
+          modes.length > 1 ? "Mixed (Eat In + Parcel)" : modes[0];
+
+        btn.disabled = true;
+        btn.textContent = "Sending Order...";
+
+        try {
+          await addDoc(collection(db, "orders"), {
+            rollNumber: appState.currentStudentRoll,
+            orderType: summaryType,
+            items: entries,
+            totalAmount,
+            timeStr: nowStr,
+            createdAt: Date.now(),
+          });
+
+          document.getElementById("receipt-roll").textContent =
+            appState.currentStudentRoll;
+          document.getElementById("receipt-type").textContent = summaryType;
+          document.getElementById("receipt-total").textContent = `₹${totalAmount}`;
+          document.getElementById("receipt-items").innerHTML = entries
+            .map(
+              (i) => `
+              <div class="flex justify-between items-center py-0.5">
+                <span>
+                  ${escapeHtml(i.name)} × ${i.qty}
+                  <span class="ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded ${
+                    i.mode === "Parcel"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-blue-50 text-blue-700"
+                  }">${i.mode}</span>
+                </span>
+                <span class="font-semibold text-gray-900">₹${
+                  i.price * i.qty
+                }</span>
+              </div>
+            `
+            )
+            .join("");
+
+          appState.cart = {};
+          switchView("view-order-confirmed");
+        } catch (err) {
+          console.error("Failed to place order:", err);
+          showToast("Network error placing order. Please try again.", true);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<span>Place Order</span>`;
+        }
+      }
+      window.placeOrder = placeOrder;
+
+      // =========================================================
+      // OWNER / STAFF AUTHENTICATION & MANAGEMENT PORTAL
+      // =========================================================
+      function openOwnerModal() {
+        document.getElementById("owner-auth-error").classList.add("hidden");
+        document.getElementById("input-owner-passcode").value = "";
+        document.getElementById("owner-auth-modal").classList.remove("hidden");
+        setTimeout(
+          () => document.getElementById("input-owner-passcode").focus(),
+          50
+        );
+      }
+      window.openOwnerModal = openOwnerModal;
+
+      function closeOwnerModal() {
+        document.getElementById("owner-auth-modal").classList.add("hidden");
+      }
+      window.closeOwnerModal = closeOwnerModal;
+
+      async function verifyOwnerPasscode(e) {
+        e.preventDefault();
+        const entered = document
+          .getElementById("input-owner-passcode")
+          .value.trim();
+        if (entered === appState.ownerPasscode) {
+          appState.isOwnerAuthenticated = true;
+          closeOwnerModal();
+          // Unlock browser Web Audio immediately on user click
+          try {
+            if (typeof Tone !== "undefined") {
+              await Tone.start();
+              if (Tone.getContext().state !== "running") {
+                await Tone.getContext().resume();
+              }
+            }
+          } catch (_) {}
+          switchView("view-owner-portal");
+          switchOwnerTab("orders");
+          renderOwnerOrders();
+          renderOwnerMenuList();
+        } else {
+          document
+            .getElementById("owner-auth-error")
+            .classList.remove("hidden");
+        }
+      }
+      window.verifyOwnerPasscode = verifyOwnerPasscode;
+
+      function exitOwnerPortal() {
+        appState.isOwnerAuthenticated = false;
+        switchView("view-student-login");
+      }
+      window.exitOwnerPortal = exitOwnerPortal;
+
+      function switchOwnerTab(tab) {
+        const tabs = ["orders", "menu", "qr"];
+        tabs.forEach((t) => {
+          document
+            .getElementById(`owner-tab-${t}`)
+            .classList.toggle("hidden", t !== tab);
+          const btn = document.getElementById(`tab-btn-${t}`);
+          if (t === tab) {
+            btn.className =
+              "px-4 py-2.5 text-xs font-bold border-b-2 border-gray-900 text-gray-900 whitespace-nowrap cursor-pointer";
+          } else {
+            btn.className =
+              "px-4 py-2.5 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap cursor-pointer";
+          }
+        });
+      }
+      window.switchOwnerTab = switchOwnerTab;
+
+      function renderOwnerOrders() {
+        const listEl = document.getElementById("owner-orders-list");
+        const countEl = document.getElementById("owner-order-count");
+        countEl.textContent = appState.orders.length;
+
+        if (appState.orders.length === 0) {
+          listEl.innerHTML = `
+            <div class="border border-dashed border-gray-200 rounded-2xl p-8 text-center text-xs text-gray-400">
+              No pending orders right now. New student orders will appear here live.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = appState.orders
+          .map(
+            (order) => `
+            <div class="border border-gray-200 rounded-2xl p-4 bg-white shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base font-extrabold text-gray-900 tracking-wide">${escapeHtml(
+                    order.rollNumber
+                  )}</span>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                    order.orderType === "Parcel"
+                      ? "bg-amber-100 text-amber-900 border border-amber-300"
+                      : order.orderType && order.orderType.includes("Mixed")
+                      ? "bg-purple-50 text-purple-800 border border-purple-200"
+                      : "bg-blue-50 text-blue-800 border border-blue-200"
+                  }">
+                    ${escapeHtml(order.orderType || "Eat In")}
+                  </span>
+                  <span class="text-xs text-gray-400">• ${escapeHtml(
+                    order.timeStr || ""
+                  )}</span>
+                </div>
+                <div class="text-xs text-gray-700 space-y-1">
+                  ${(order.items || [])
+                    .map(
+                      (i) => `
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-semibold">${escapeHtml(i.name)} × ${
+                        i.qty
+                      }</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                          i.mode === "Parcel"
+                            ? "bg-amber-100 text-amber-900"
+                            : "bg-gray-100 text-gray-700"
+                        }">${escapeHtml(
+                        i.mode || order.orderType || "Eat In"
+                      )}</span>
+                      </div>`
+                    )
+                    .join("")}
+                </div>
+                <p class="text-xs font-extrabold text-gray-900 pt-0.5">Collect: ₹${
+                  order.totalAmount
+                }</p>
+              </div>
+              <button
+                onclick="completeAndClearOrder('${order.id}')"
+                class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                <span>Done / Clear</span>
+              </button>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      async function completeAndClearOrder(orderId) {
+        try {
+          await deleteDoc(doc(db, "orders", orderId));
+          showToast("Order marked as completed and cleared.");
+        } catch (err) {
+          console.error("Failed to clear order:", err);
+          showToast("Error clearing order. Please retry.", true);
+        }
+      }
+      window.completeAndClearOrder = completeAndClearOrder;
+
+      async function saveCafeteriaSettings(e) {
+        e.preventDefault();
+        const name = document
+          .getElementById("setting-canteen-name")
+          .value.trim();
+        const phone = document
+          .getElementById("setting-canteen-phone")
+          .value.trim();
+        const passcode = document
+          .getElementById("setting-owner-passcode")
+          .value.trim();
+        const batches = document
+          .getElementById("setting-allowed-batches")
+          .value.trim()
+          .toUpperCase();
+
+        if (!name || !phone || !passcode || !batches) return;
+
+        try {
+          await setDoc(doc(db, "settings", "general"), {
+            canteenName: name,
+            canteenPhone: phone,
+            ownerPasscode: passcode,
+            allowedBatches: batches,
+          });
+          showToast("Cafeteria settings & security saved live!");
+        } catch (err) {
+          console.error("Settings save error:", err);
+          showToast("Failed to save settings.", true);
+        }
+      }
+      window.saveCafeteriaSettings = saveCafeteriaSettings;
+
+      function renderOwnerMenuList() {
+        const menuListEl = document.getElementById("owner-menu-list");
+        if (appState.menu.length === 0) {
+          menuListEl.innerHTML = `<p class="p-4 text-xs text-gray-400 text-center">No menu items yet.</p>`;
+          return;
+        }
+        menuListEl.innerHTML = appState.menu
+          .map(
+            (item) => `
+            <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-gray-50">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-gray-900">${escapeHtml(
+                    item.name
+                  )}</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                    item.category === "special"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-gray-100 text-gray-600"
+                  }">
+                    ${
+                      item.category === "special"
+                        ? "Special Food"
+                        : "General Menu"
+                    }
+                  </span>
+                </div>
+                <p class="text-xs font-semibold text-gray-500 mt-0.5">₹${
+                  item.price
+                }</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  onclick="editDishItem('${item.id}')"
+                  class="px-3 py-1.5 rounded-lg border border-gray-200 hover:border-gray-900 text-xs font-semibold text-gray-700 cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  onclick="deleteDishItem('${item.id}')"
+                  class="px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-xs font-semibold text-red-600 cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      async function saveDishItem(e) {
+        e.preventDefault();
+        const editId = document.getElementById("edit-dish-id").value;
+        const name = document.getElementById("input-dish-name").value.trim();
+        const price = parseInt(
+          document.getElementById("input-dish-price").value,
+          10
+        );
+        const category = document.getElementById("input-dish-category").value;
+
+        if (!name || isNaN(price) || price <= 0) return;
+
+        try {
+          if (editId) {
+            await updateDoc(doc(db, "menu", editId), { name, price, category });
+            showToast(`Updated "${name}" on the live menu.`);
+          } else {
+            await addDoc(collection(db, "menu"), { name, price, category });
+            showToast(`Added "${name}" to the live menu.`);
+          }
+          resetDishForm();
+        } catch (err) {
+          console.error("Save dish error:", err);
+          showToast("Error saving dish item.", true);
+        }
+      }
+      window.saveDishItem = saveDishItem;
+
+      function editDishItem(itemId) {
+        const item = appState.menu.find((i) => i.id === itemId);
+        if (!item) return;
+        document.getElementById("edit-dish-id").value = item.id;
+        document.getElementById("input-dish-name").value = item.name;
+        document.getElementById("input-dish-price").value = item.price;
+        document.getElementById("input-dish-category").value =
+          item.category || "general";
+        document.getElementById("dish-form-title").textContent = "Edit Dish";
+        document.getElementById("save-dish-btn").textContent = "Update Dish";
+        document.getElementById("cancel-edit-btn").classList.remove("hidden");
+      }
+      window.editDishItem = editDishItem;
+
+      function resetDishForm() {
+        document.getElementById("edit-dish-id").value = "";
+        document.getElementById("input-dish-name").value = "";
+        document.getElementById("input-dish-price").value = "";
+        document.getElementById("input-dish-category").value = "special";
+        document.getElementById("dish-form-title").textContent = "Add New Dish";
+        document.getElementById("save-dish-btn").textContent =
+          "+ Add Dish to Live Menu";
+        document.getElementById("cancel-edit-btn").classList.add("hidden");
+      }
+      window.resetDishForm = resetDishForm;
+
+      async function deleteDishItem(itemId) {
+        try {
+          await deleteDoc(doc(db, "menu", itemId));
+          showToast("Dish removed from menu.");
+        } catch (err) {
+          console.error("Delete dish error:", err);
+          showToast("Could not delete dish.", true);
+        }
+      }
+      window.deleteDishItem = deleteDishItem;
+
+      // =========================================================
+      // UI HELPERS, SOUND CHIME & FIREBASE CLOUD SYNC
+      // =========================================================
+      function switchView(viewId) {
+        const views = [
+          "view-student-login",
+          "view-student-menu",
+          "view-order-confirmed",
+          "view-owner-portal",
+        ];
+        views.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle("hidden", id !== viewId);
+        });
+
+        const callBtn = document.getElementById("header-call-btn");
+        if (callBtn) {
+          callBtn.classList.toggle(
+            "hidden",
+            viewId === "view-student-login" || viewId === "view-owner-portal"
+          );
+        }
+      }
+      window.switchView = switchView;
+
+      function showToast(msg, isError = false) {
+        const banner = document.getElementById("toast-banner");
+        const msgEl = document.getElementById("toast-message");
+        if (!banner || !msgEl) return;
+        msgEl.textContent = msg;
+        banner.className = isError
+          ? "mt-4 p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all bg-red-50 border-red-200 text-red-800"
+          : "mt-4 p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 transition-all bg-emerald-50 border-emerald-200 text-emerald-800";
+        banner.classList.remove("hidden");
+      }
+      window.showToast = showToast;
+
+      function hideToast() {
+        const banner = document.getElementById("toast-banner");
+        if (banner) banner.classList.add("hidden");
+      }
+      window.hideToast = hideToast;
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function toggleSoundMute() {
+        appState.isSoundMuted = !appState.isSoundMuted;
+        const btn = document.getElementById("toggle-mute-btn");
+        if (btn) {
+          if (appState.isSoundMuted) {
+            btn.textContent = "🔇 Muted";
+            btn.className =
+              "px-3 py-1.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-700 border border-gray-300 text-xs font-bold transition cursor-pointer";
+          } else {
+            btn.textContent = "🔊 Sound: ON";
+            btn.className =
+              "px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer";
+          }
+        }
+      }
+      window.toggleSoundMute = toggleSoundMute;
+
+      async function playOrderBellChime(isManualTest = false) {
+        if (!isManualTest && appState.isSoundMuted) return;
+        try {
+          if (typeof Tone === "undefined") return;
+          await Tone.start();
+          if (Tone.getContext().state !== "running") {
+            await Tone.getContext().resume();
+          }
+          if (!bellSynth) {
+            bellSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: "sine" },
+              envelope: {
+                attack: 0.015,
+                decay: 0.35,
+                sustain: 0.05,
+                release: 0.6,
+              },
+              volume: -6,
+            }).toDestination();
+          }
+          const now = Tone.now();
+          // Pleasant iPhone-style tri-tone chime (G5 -> C6 -> E6)
+          bellSynth.triggerAttackRelease("G5", "16n", now);
+          bellSynth.triggerAttackRelease("C6", "16n", now + 0.13);
+          bellSynth.triggerAttackRelease("E6", "8n", now + 0.26);
+        } catch (err) {
+          console.warn("Audio playback blocked until interaction:", err);
         }
       }
       window.playOrderBellChime = playOrderBellChime;
 
+      function initCloudSync() {
+        // 1. Real-time Cafeteria Settings listener
+        onSnapshot(
+          doc(db, "settings", "general"),
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              appState.canteenName = data.canteenName || "Campus Cafeteria";
+              appState.canteenPhone = data.canteenPhone || "+91 98765 43210";
+              appState.ownerPasscode =
+                data.ownerPasscode || DEFAULT_OWNER_PASSCODE;
+              appState.allowedBatches = data.allowedBatches || "23,24,25,26";
+            } else {
+              setDoc(doc(db, "settings", "general"), {
+                canteenName: appState.canteenName,
+                canteenPhone: appState.canteenPhone,
+                ownerPasscode: appState.ownerPasscode,
+                allowedBatches: appState.allowedBatches,
+              }).catch(() => {});
+            }
 
-    // =========================================================================
-    // FIREBASE REAL-TIME SYNC LISTENERS
-    // =========================================================================
-    function initCloudSync() {
-      // 1. Settings Listener (Canteen Title, Owner Phone, Owner Passcode, Allowed Prefixes)
-      onSnapshot(doc(db, "settings", "general"), async (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          appState.canteenTitle = data.canteenTitle || "Campus Cafeteria";
-          appState.ownerPhone = data.ownerPhone || "+91 98765 43210";
-          appState.ownerPasscode = data.ownerPasscode || DEFAULT_OWNER_PASSCODE;
-          appState.allowedPrefixes =
-            Array.isArray(data.allowedPrefixes) && data.allowedPrefixes.length > 0
-              ? data.allowedPrefixes
-              : [...DEFAULT_ALLOWED_PREFIXES];
-        } else {
-          // Initialize default settings document if missing
-          await setDoc(doc(db, "settings", "general"), {
-            canteenTitle: appState.canteenTitle,
-            ownerPhone: appState.ownerPhone,
-            ownerPasscode: appState.ownerPasscode,
-            allowedPrefixes: appState.allowedPrefixes
-          });
-        }
-        syncSettingsUI();
-      });
+            // Update UI with latest settings
+            document.getElementById("header-canteen-name").textContent =
+              appState.canteenName;
+            document.getElementById("qr-poster-title").textContent =
+              appState.canteenName;
+            document.getElementById("header-call-btn").href =
+              "tel:" + appState.canteenPhone.replace(/\s+/g, "");
+            document.getElementById("header-phone-label").textContent =
+              appState.canteenPhone;
+            document.getElementById("batch-hint-label").textContent =
+              appState.allowedBatches.split(",").join(", ");
 
-      // 2. Menu Items Listener
-      onSnapshot(collection(db, "menu"), async (snapshot) => {
-        if (snapshot.empty) {
-          await window.seedDefaultMenuToCloud(true);
-          return;
-        }
-        appState.menuItems = snapshot.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-        renderStudentMenus();
-        renderOwnerMenuList();
-      });
+            const nameInp = document.getElementById("setting-canteen-name");
+            if (nameInp && document.activeElement !== nameInp)
+              nameInp.value = appState.canteenName;
+            const phoneInp = document.getElementById("setting-canteen-phone");
+            if (phoneInp && document.activeElement !== phoneInp)
+              phoneInp.value = appState.canteenPhone;
+            const passInp = document.getElementById("setting-owner-passcode");
+            if (passInp && document.activeElement !== passInp)
+              passInp.value = appState.ownerPasscode;
+            const batchInp = document.getElementById("setting-allowed-batches");
+            if (batchInp && document.activeElement !== batchInp)
+              batchInp.value = appState.allowedBatches;
+          },
+          (err) => console.error("Settings sync error:", err)
+        );
 
-      // 3. Live Orders Queue Listener
-      const ordersQuery = query(collection(db, "orders"), orderBy("createdAtMs", "asc"));
-      onSnapshot(ordersQuery, (snapshot) => {
-        const incomingOrders = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        if (
-          isOwnerAuthenticated &&
-          previousOrderCount !== -1 &&
-          incomingOrders.length > previousOrderCount
-        ) {
-          window.playOrderBellChime();
-        }
-        previousOrderCount = incomingOrders.length;
-        appState.orders = incomingOrders;
-        renderOwnerOrders();
-      });
-    }
+        // 2. Real-time Menu listener (seeds defaults if empty)
+        onSnapshot(
+          collection(db, "menu"),
+          async (snapshot) => {
+            if (snapshot.empty && !window._menuSeededOnce) {
+              window._menuSeededOnce = true;
+              for (const item of DEFAULT_MENU_ITEMS) {
+                await setDoc(doc(db, "menu", item.id), {
+                  name: item.name,
+                  price: item.price,
+                  category: item.category,
+                }).catch(() => {});
+              }
+              return;
+            }
+            appState.menu = snapshot.docs.map((d) => ({
+              id: d.id,
+              ...d.data(),
+            }));
+            if (appState.currentStudentRoll) renderStudentMenu();
+            if (appState.isOwnerAuthenticated) renderOwnerMenuList();
+          },
+          (err) => console.error("Menu sync error:", err)
+        );
 
-    function syncSettingsUI() {
-      document.getElementById("display-canteen-title").textContent = appState.canteenTitle;
-      document.getElementById("display-owner-phone").textContent = appState.ownerPhone;
-      document.getElementById("qr-poster-title").textContent = appState.canteenTitle;
+        // 3. Real-time Incoming Orders listener
+        onSnapshot(
+          collection(db, "orders"),
+          (snapshot) => {
+            const incoming = snapshot.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-      const titleInput = document.getElementById("owner-input-title");
-      const phoneInput = document.getElementById("owner-input-phone");
-      const passInput = document.getElementById("owner-input-passcode");
-      const prefixInput = document.getElementById("owner-input-prefixes");
-      if (titleInput && document.activeElement !== titleInput) titleInput.value = appState.canteenTitle;
-      if (phoneInput && document.activeElement !== phoneInput) phoneInput.value = appState.ownerPhone;
-      if (passInput && document.activeElement !== passInput) passInput.value = appState.ownerPasscode;
-      if (prefixInput && document.activeElement !== prefixInput) {
-        prefixInput.value = appState.allowedPrefixes.join(", ");
-      }
-    }
+            let hasBrandNewOrder = false;
+            incoming.forEach((ord) => {
+              if (initialOrdersLoaded && !knownOrderIds.has(ord.id)) {
+                hasBrandNewOrder = true;
+              }
+              knownOrderIds.add(ord.id);
+            });
+            initialOrdersLoaded = true;
 
-    // =========================================================================
-    // STUDENT AUTHENTICATION (10-CHARACTER ROLL NUMBER + BATCH YEAR VALIDATION)
-    // =========================================================================
-    window.sanitizeRollInput = function (inputEl) {
-      inputEl.value = inputEl.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 10);
-      document.getElementById("login-error-msg").classList.add("hidden");
-    };
+            appState.orders = incoming;
+            if (appState.isOwnerAuthenticated) {
+              renderOwnerOrders();
+              if (hasBrandNewOrder) {
+                playOrderBellChime(false);
+              }
+            }
+          },
+          (err) => console.error("Orders sync error:", err)
+        );
 
-    window.handleStudentLogin = async function (event) {
-      event.preventDefault();
-      const inputEl = document.getElementById("input-roll-number");
-      const errorBox = document.getElementById("login-error-msg");
-      const errorText = document.getElementById("login-error-text");
-      const loginBtn = document.getElementById("btn-student-login");
-
-      const roll = inputEl.value.trim().toUpperCase();
-      if (roll.length !== 10) {
-        errorText.textContent = "Please enter an exact 10-character college roll number.";
-        errorBox.classList.remove("hidden");
-        return;
-      }
-
-      // Enforce valid college batch prefix (e.g., 23, 24, 25, 26) and JNTUH alphanumeric structure
-      const hasValidPrefix = appState.allowedPrefixes.some((prefix) => roll.startsWith(prefix));
-      const isValidCollegeFormat = /^[0-9]{2}[A-Z0-9]{8}$/.test(roll);
-      if (!hasValidPrefix || !isValidCollegeFormat) {
-        errorText.textContent = `Invalid roll number. Must start with an active college batch (${appState.allowedPrefixes.join(", ")}) followed by 8 valid characters.`;
-        errorBox.classList.remove("hidden");
-        return;
-      }
-
-      loginBtn.disabled = true;
-      loginBtn.textContent = "Checking Roll Number...";
-
-      try {
-        const sessionRef = doc(db, "activeSessions", roll);
-        const sessionSnap = await getDoc(sessionRef);
-
-        if (sessionSnap.exists()) {
-          errorText.textContent = "Roll number already logged in";
-          errorBox.classList.remove("hidden");
-          loginBtn.disabled = false;
-          loginBtn.textContent = "Continue to Menu →";
-          return;
-        }
-
-        await setDoc(sessionRef, {
-          rollNumber: roll,
-          loggedInAt: serverTimestamp()
-        });
-
-        appState.currentStudentRoll = roll;
-        sessionStorage.setItem(SESSION_STORAGE_ROLL_KEY, roll);
-        activateStudentMenuSession();
-      } catch (err) {
-        console.error("Login error:", err);
-        errorText.textContent = "Network error while checking roll number. Please try again.";
-        errorBox.classList.remove("hidden");
-      } finally {
-        loginBtn.disabled = false;
-        loginBtn.textContent = "Continue to Menu →";
-      }
-    };
-
-    function activateStudentMenuSession() {
-      if (!appState.currentStudentRoll) return;
-      document.getElementById("student-login-box").classList.add("hidden");
-      document.getElementById("student-menu-container").classList.remove("hidden");
-      const sessionBar = document.getElementById("student-session-bar");
-      sessionBar.classList.remove("hidden");
-      sessionBar.classList.add("flex");
-      document.getElementById("display-logged-roll").textContent = appState.currentStudentRoll;
-      window.openStudentSection("daily");
-      updateCartSummary();
-    }
-
-    window.logoutStudent = async function () {
-      const roll = appState.currentStudentRoll;
-      if (roll) {
-        try {
-          await deleteDoc(doc(db, "activeSessions", roll));
-        } catch (err) {
-          console.warn("Could not clear remote session:", err);
-        }
-      }
-      appState.currentStudentRoll = null;
-      cartSelections = {};
-      sessionStorage.removeItem(SESSION_STORAGE_ROLL_KEY);
-
-      document.getElementById("input-roll-number").value = "";
-      document.getElementById("student-session-bar").classList.add("hidden");
-      document.getElementById("student-session-bar").classList.remove("flex");
-      document.getElementById("student-menu-container").classList.add("hidden");
-      document.getElementById("student-login-box").classList.remove("hidden");
-      renderStudentMenus();
-      updateCartSummary();
-    };
-
-    // =========================================================================
-    // STUDENT NAVIGATION & MENU RENDERING
-    // =========================================================================
-    window.openStudentSection = function (sectionName) {
-      document.getElementById("section-daily-menu").classList.toggle("hidden", sectionName !== "daily");
-      document.getElementById("section-special-menu").classList.toggle("hidden", sectionName !== "special");
-      document.getElementById("section-birthday").classList.toggle("hidden", sectionName !== "birthday");
-    };
-
-    function renderStudentMenus() {
-      const dailyContainer = document.getElementById("daily-dishes-list");
-      const specialContainer = document.getElementById("special-dishes-list");
-      if (!dailyContainer || !specialContainer) return;
-
-      const dailyDishes = appState.menuItems.filter((item) => item.category === "daily");
-      const specialDishes = appState.menuItems.filter((item) => item.category === "special");
-
-      dailyContainer.innerHTML = dailyDishes.length
-        ? dailyDishes.map(createDishRowHTML).join("")
-        : `<p class="py-6 text-center text-sm text-gray-500">No daily dishes listed right now.</p>`;
-
-      specialContainer.innerHTML = specialDishes.length
-        ? specialDishes.map(createDishRowHTML).join("")
-        : `<p class="py-6 text-center text-sm text-gray-500">No special dishes listed today.</p>`;
-    }
-
-    function createDishRowHTML(dish) {
-      const entry = cartSelections[dish.id] || { qty: 0, mode: null };
-      const isSelected = entry.qty > 0;
-      const isParcel = entry.mode === "parcel";
-      const isEatIn = entry.mode === "eatin";
-
-      return `
-        <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isSelected ? "bg-amber-50/50 -mx-2 px-2 rounded-xl" : ""}">
-          <div class="flex items-center justify-between sm:justify-start gap-3">
-            <div>
-              <div class="font-bold text-gray-900 text-sm sm:text-base">${escapeHTML(dish.name)}</div>
-              <div class="text-xs sm:text-sm font-semibold text-amber-800">₹${dish.price}</div>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3">
-            <!-- Quantity Stepper (0 to 10) -->
-            <div class="inline-flex items-center rounded-xl border border-gray-300 bg-white overflow-hidden shadow-2xs">
-              <button
-                type="button"
-                onclick="changeDishQuantity('${dish.id}', -1)"
-                class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 font-bold text-base cursor-pointer"
-                aria-label="Decrease quantity"
-              >−</button>
-              <span class="w-8 text-center text-sm font-extrabold text-gray-900">${entry.qty}</span>
-              <button
-                type="button"
-                onclick="changeDishQuantity('${dish.id}', 1)"
-                class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 font-bold text-base cursor-pointer"
-                aria-label="Increase quantity"
-              >+</button>
-            </div>
-
-            <!-- Mutually Exclusive Checkboxes: Parcel vs Eat In -->
-            <div class="flex items-center gap-3">
-              <button
-                type="button"
-                onclick="selectDishMode('${dish.id}', 'parcel')"
-                class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gray-800 cursor-pointer py-1 px-1.5 rounded-lg hover:bg-gray-100"
-              >
-                <span class="sketch-checkbox ${isParcel ? "checked" : ""}">${isParcel ? "✓" : ""}</span>
-                <span>Parcel</span>
-              </button>
-
-              <button
-                type="button"
-                onclick="selectDishMode('${dish.id}', 'eatin')"
-                class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gray-800 cursor-pointer py-1 px-1.5 rounded-lg hover:bg-gray-100"
-              >
-                <span class="sketch-checkbox ${isEatIn ? "checked" : ""}">${isEatIn ? "✓" : ""}</span>
-                <span>Eat In</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    window.changeDishQuantity = function (dishId, delta) {
-      if (!cartSelections[dishId]) {
-        cartSelections[dishId] = { qty: 0, mode: null };
-      }
-      const nextQty = Math.max(0, Math.min(MAX_DISH_QTY, cartSelections[dishId].qty + delta));
-      cartSelections[dishId].qty = nextQty;
-      if (nextQty === 0) {
-        cartSelections[dishId].mode = null;
-      }
-      renderStudentMenus();
-      updateCartSummary();
-    };
-
-    window.selectDishMode = function (dishId, chosenMode) {
-      if (!cartSelections[dishId]) {
-        cartSelections[dishId] = { qty: 1, mode: chosenMode };
-      } else {
-        if (cartSelections[dishId].qty === 0) {
-          cartSelections[dishId].qty = 1;
-        }
-        cartSelections[dishId].mode =
-          cartSelections[dishId].mode === chosenMode ? null : chosenMode;
-      }
-      renderStudentMenus();
-      updateCartSummary();
-    };
-
-    function updateCartSummary() {
-      let validCount = 0;
-      let totalPrice = 0;
-      let hasMissingMode = false;
-
-      for (const dish of appState.menuItems) {
-        const entry = cartSelections[dish.id];
-        if (entry && entry.qty > 0) {
-          if (entry.mode === "parcel" || entry.mode === "eatin") {
-            validCount += entry.qty;
-            totalPrice += entry.qty * Number(dish.price || 0);
-          } else {
-            hasMissingMode = true;
-          }
-        }
+        // 4. Real-time Active Student Sessions listener
+        onSnapshot(
+          collection(db, "activeSessions"),
+          (snapshot) => {
+            const map = {};
+            snapshot.docs.forEach((d) => {
+              map[d.id] = d.data();
+            });
+            appState.activeSessions = map;
+          },
+          (err) => console.error("Sessions sync error:", err)
+        );
       }
 
-      document.getElementById("cart-total-items").textContent = validCount;
-      document.getElementById("cart-total-price").textContent = totalPrice;
-
-      const validationBox = document.getElementById("checkout-validation-msg");
-      const placeOrderBtn = document.getElementById("btn-place-order");
-
-      if (hasMissingMode) {
-        validationBox.classList.remove("hidden");
-        placeOrderBtn.disabled = true;
-      } else {
-        validationBox.classList.add("hidden");
-        placeOrderBtn.disabled = validCount === 0;
-      }
-    }
-
-    // =========================================================================
-    // PLACE ORDER & AUTO-LOGOUT STUDENT
-    // =========================================================================
-    window.placeStudentOrder = async function () {
-      if (!appState.currentStudentRoll) return;
-
-      const orderedItems = [];
-      let totalAmount = 0;
-
-      for (const dish of appState.menuItems) {
-        const entry = cartSelections[dish.id];
-        if (entry && entry.qty > 0) {
-          if (!entry.mode) {
-            updateCartSummary();
-            return;
-          }
-          orderedItems.push({
-            name: dish.name,
-            qty: entry.qty,
-            price: Number(dish.price),
-            mode: entry.mode === "parcel" ? "Parcel" : "Eat In"
-          });
-          totalAmount += entry.qty * Number(dish.price);
-        }
-      }
-
-      if (orderedItems.length === 0) return;
-
-      const btn = document.getElementById("btn-place-order");
-      btn.disabled = true;
-      btn.textContent = "Sending Order...";
-
-      try {
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-        await addDoc(collection(db, "orders"), {
-          rollNumber: appState.currentStudentRoll,
-          items: orderedItems,
-          totalAmount,
-          placedTime: timeStr,
-          createdAtMs: Date.now()
-        });
-
-        // Release single-session roll lock upon order completion
-        await deleteDoc(doc(db, "activeSessions", appState.currentStudentRoll));
-
-        // Reset session & show confirmation on login screen
-        appState.currentStudentRoll = null;
-        cartSelections = {};
-        sessionStorage.removeItem(SESSION_STORAGE_ROLL_KEY);
-
-        document.getElementById("input-roll-number").value = "";
-        document.getElementById("student-session-bar").classList.add("hidden");
-        document.getElementById("student-session-bar").classList.remove("flex");
-        document.getElementById("student-menu-container").classList.add("hidden");
-        document.getElementById("student-login-box").classList.remove("hidden");
-
-        // Show friendly confirmation message box above login
-        const loginBox = document.getElementById("student-login-box");
-        let existingToast = document.getElementById("post-order-toast");
-        if (!existingToast) {
-          existingToast = document.createElement("div");
-          existingToast.id = "post-order-toast";
-          existingToast.className =
-            "mb-5 p-4 rounded-xl bg-green-50 border border-green-300 text-green-900 text-xs sm:text-sm font-medium";
-          loginBox.prepend(existingToast);
-        }
-        existingToast.innerHTML = `
-          <div class="font-bold text-green-950 mb-1">✅ Order Placed Successfully!</div>
-          <div>Listen for your dish name at the canteen counter and pay there when picking it up.</div>
-        `;
-
-        renderStudentMenus();
-        updateCartSummary();
-      } catch (err) {
-        console.error("Failed to place order:", err);
-        const validationBox = document.getElementById("checkout-validation-msg");
-        document.getElementById("checkout-validation-text").textContent =
-          "Could not send order. Check internet connection and try again.";
-        validationBox.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Place Order";
-      }
-    };
-
-    window.hideOrderSuccess = function () {
-      document.getElementById("order-success-banner").classList.add("hidden");
-    };
-
-    // =========================================================================
-    // OWNER PORTAL ACCESS & MANAGEMENT
-    // =========================================================================
-    window.openOwnerModal = function () {
-      document.getElementById("owner-auth-error").classList.add("hidden");
-      document.getElementById("input-owner-passcode").value = "";
-      document.getElementById("owner-auth-modal").classList.remove("hidden");
-      setTimeout(() => document.getElementById("input-owner-passcode").focus(), 50);
-    };
-
-    window.closeOwnerModal = function () {
-      document.getElementById("owner-auth-modal").classList.add("hidden");
-    };
-
-    window.verifyOwnerPasscode = function (event) {
-      event.preventDefault();
-      const entered = document.getElementById("input-owner-passcode").value.trim();
-      if (entered === appState.ownerPasscode) {
-        isOwnerAuthenticated = true;
-        window.closeOwnerModal();
-        document.getElementById("view-student").classList.add("hidden");
-        document.getElementById("view-owner").classList.remove("hidden");
-        document.getElementById("footer-staff-trigger").classList.add("hidden");
-        syncSettingsUI();
-        renderOwnerOrders();
-        renderOwnerMenuList();
-        renderCounterQRCode();
-      } else {
-        document.getElementById("owner-auth-error").classList.remove("hidden");
-      }
-    };
-
-    window.exitOwnerPortal = function () {
-      isOwnerAuthenticated = false;
-      document.getElementById("view-owner").classList.add("hidden");
-      document.getElementById("view-student").classList.remove("hidden");
-      document.getElementById("footer-staff-trigger").classList.remove("hidden");
-    };
-
-    window.switchOwnerTab = function (tab) {
-      const tabs = ["orders", "menu", "qr"];
-      tabs.forEach((t) => {
-        const btn = document.getElementById(`tab-owner-${t}`);
-        const panel = document.getElementById(`owner-panel-${t}`);
-        const active = t === tab;
-        panel.classList.toggle("hidden", !active);
-        btn.classList.toggle("border-gray-900", active);
-        btn.classList.toggle("text-gray-900", active);
-        btn.classList.toggle("font-bold", active);
-        btn.classList.toggle("border-transparent", !active);
-        btn.classList.toggle("text-gray-500", !active);
-      });
-      if (tab === "qr") renderCounterQRCode();
-    };
-
-    function renderOwnerOrders() {
-      const countSpan = document.getElementById("tab-orders-count");
-      const listEl = document.getElementById("owner-orders-list");
-      if (!countSpan || !listEl) return;
-
-      countSpan.textContent = appState.orders.length;
-
-      if (appState.orders.length === 0) {
-        listEl.innerHTML = `
-          <div class="p-8 text-center rounded-2xl border-2 border-dashed border-gray-200 text-gray-500 text-sm">
-            No pending orders right now. New student orders will appear here live.
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = appState.orders
-        .map(
-          (order) => `
-          <div class="p-4 rounded-2xl border border-gray-200 bg-white shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-gray-900 text-white font-mono text-xs font-bold">
-                  ${escapeHTML(order.rollNumber)}
-                </span>
-                <span class="text-xs text-gray-500">${escapeHTML(order.placedTime || "")}</span>
-                <span class="text-xs font-extrabold text-green-700 bg-green-50 px-2 py-0.5 rounded">
-                  Collect ₹${order.totalAmount}
-                </span>
-              </div>
-
-              <ul class="space-y-1 text-sm text-gray-800">
-                ${(order.items || [])
-                  .map(
-                    (it) => `
-                    <li class="flex items-center gap-2">
-                      <span class="font-extrabold text-gray-900">${it.qty}×</span>
-                      <span class="font-semibold">${escapeHTML(it.name)}</span>
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        it.mode === "Parcel"
-                          ? "bg-amber-100 text-amber-900"
-                          : "bg-blue-100 text-blue-900"
-                      }">${escapeHTML(it.mode)}</span>
-                    </li>
-                  `
-                  )
-                  .join("")}
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              onclick="completeAndDeleteOrder('${order.id}')"
-              class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer self-start sm:self-center"
-            >
-              ✓ Done / Clear
-            </button>
-          </div>
-        `
-        )
-        .join("");
-    }
-
-    window.completeAndDeleteOrder = async function (orderId) {
-      try {
-        await deleteDoc(doc(db, "orders", orderId));
-      } catch (err) {
-        console.error("Error clearing order:", err);
-      }
-    };
-
-    // =========================================================================
-    // OWNER MENU & SETTINGS CRUD
-    // =========================================================================
-    window.updateCanteenSettings = async function () {
-      const title = document.getElementById("owner-input-title").value.trim() || "Campus Cafeteria";
-      const phone = document.getElementById("owner-input-phone").value.trim() || "+91 98765 43210";
-      const passcode =
-        document.getElementById("owner-input-passcode").value.trim() || DEFAULT_OWNER_PASSCODE;
-      const rawPrefixes = document.getElementById("owner-input-prefixes").value;
-      const parsedPrefixes = rawPrefixes
-        .split(",")
-        .map((p) => p.trim().toUpperCase())
-        .filter((p) => p.length > 0);
-      const allowedPrefixes =
-        parsedPrefixes.length > 0 ? parsedPrefixes : [...DEFAULT_ALLOWED_PREFIXES];
-
-      try {
-        await setDoc(doc(db, "settings", "general"), {
-          canteenTitle: title,
-          ownerPhone: phone,
-          ownerPasscode: passcode,
-          allowedPrefixes
-        });
-      } catch (err) {
-        console.error("Failed to save settings:", err);
-      }
-    };
-
-    window.handleAddNewDish = async function (event) {
-      event.preventDefault();
-      const nameInput = document.getElementById("new-dish-name");
-      const priceInput = document.getElementById("new-dish-price");
-      const categorySelect = document.getElementById("new-dish-category");
-
-      const name = nameInput.value.trim();
-      const price = Number(priceInput.value);
-      const category = categorySelect.value;
-
-      if (!name || price <= 0) return;
-
-      try {
-        await addDoc(collection(db, "menu"), { name, price, category });
-        nameInput.value = "";
-        priceInput.value = "";
-      } catch (err) {
-        console.error("Error adding dish:", err);
-      }
-    };
-
-    function renderOwnerMenuList() {
-      const container = document.getElementById("owner-menu-list");
-      if (!container) return;
-
-      container.innerHTML = appState.menuItems
-        .map(
-          (dish) => `
-          <div class="p-3 rounded-xl border border-gray-200 bg-white flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <input
-              type="text"
-              value="${escapeHTML(dish.name)}"
-              onchange="updateDishField('${dish.id}', 'name', this.value)"
-              class="flex-1 px-2.5 py-1.5 rounded-lg border border-gray-300 text-sm font-semibold focus:border-amber-500 focus:outline-none"
-            />
-            <div class="flex items-center gap-2">
-              <div class="flex items-center border border-gray-300 rounded-lg px-2 bg-gray-50">
-                <span class="text-xs font-bold text-gray-500">₹</span>
-                <input
-                  type="number"
-                  value="${dish.price}"
-                  min="1"
-                  onchange="updateDishField('${dish.id}', 'price', Number(this.value))"
-                  class="w-16 py-1.5 pl-1 bg-transparent text-sm font-bold focus:outline-none"
-                />
-              </div>
-              <select
-                onchange="updateDishField('${dish.id}', 'category', this.value)"
-                class="px-2 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold bg-white"
-              >
-                <option value="daily" ${dish.category === "daily" ? "selected" : ""}>Daily</option>
-                <option value="special" ${dish.category === "special" ? "selected" : ""}>Special</option>
-              </select>
-              <button
-                type="button"
-                onclick="deleteDishItem('${dish.id}')"
-                class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold cursor-pointer"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        `
-        )
-        .join("");
-    }
-
-    window.updateDishField = async function (dishId, field, value) {
-      if (field === "name" && !String(value).trim()) return;
-      if (field === "price" && (!value || value <= 0)) return;
-      try {
-        await updateDoc(doc(db, "menu", dishId), { [field]: value });
-      } catch (err) {
-        console.error("Failed updating dish:", err);
-      }
-    };
-
-    window.deleteDishItem = async function (dishId) {
-      try {
-        await deleteDoc(doc(db, "menu", dishId));
-      } catch (err) {
-        console.error("Failed deleting dish:", err);
-      }
-    };
-
-    window.seedDefaultMenuToCloud = async function (silent = false) {
-      try {
-        const existing = await getDocs(collection(db, "menu"));
-        if (!silent && !existing.empty) {
-          for (const d of existing.docs) {
-            await deleteDoc(doc(db, "menu", d.id));
-          }
-        }
-        for (const item of DEFAULT_MENU_ITEMS) {
-          await addDoc(collection(db, "menu"), item);
-        }
-      } catch (err) {
-        console.error("Error seeding demo menu:", err);
-      }
-    };
-
-    // =========================================================================
-    // COUNTER QR CODE POSTER GENERATOR
-    // =========================================================================
-    function renderCounterQRCode() {
-      const container = document.getElementById("canteen-qr-container");
-      const urlLabel = document.getElementById("qr-poster-url");
-      if (!container || !window.QRCode) return;
-
-      const liveUrl = window.location.href.startsWith("blob:")
-        ? "https://pranaykaveti29-blip.github.io/canteen-order-app/"
-        : window.location.href.split("?")[0];
-
-      urlLabel.textContent = liveUrl;
-      container.innerHTML = "";
-      qrCodeInstance = new QRCode(container, {
-        text: liveUrl,
-        width: 180,
-        height: 180,
-        colorDark: "#111827",
-        colorLight: "#FFFFFF",
-        correctLevel: QRCode.CorrectLevel.H
-      });
-    }
-
-    function escapeHTML(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    // Boot Application
-    initCloudSync();
-    if (appState.currentStudentRoll) {
-      activateStudentMenuSession();
-    }
-  </script>
-</body>
+      // Start Firebase Cloud Sync
+      initCloudSync();
+    </script>
+  </body>
 </html>
