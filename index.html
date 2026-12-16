@@ -392,13 +392,23 @@
             <h2 class="text-lg font-bold text-gray-900">Active Orders to Prepare</h2>
             <p class="text-xs text-gray-500">Plays a bell chime when a new order arrives. Tap Done to clear.</p>
           </div>
-          <button
-            type="button"
-            onclick="playOrderBellChime()"
-            class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition cursor-pointer"
-          >
-            🔔 Test Bell Sound
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-toggle-bell-mute"
+              onclick="toggleBellMute()"
+              class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition cursor-pointer"
+            >
+              🔊 Sound: ON
+            </button>
+            <button
+              type="button"
+              onclick="playOrderBellChime(true)"
+              class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition cursor-pointer"
+            >
+              🔔 Test Bell
+            </button>
+          </div>
         </div>
 
         <div id="owner-orders-list" class="space-y-3">
@@ -645,13 +655,29 @@
     // Temporary cart selections for current student session: { [dishId]: { qty: number, mode: 'parcel' | 'eatin' | null } }
     let cartSelections = {};
     let isOwnerAuthenticated = false;
+    let isBellMuted = false;
     let previousOrderCount = -1;
     let qrCodeInstance = null;
 
     // =========================================================================
     // AUDIO BELL CHIME (TONE.JS)
     // =========================================================================
-    window.playOrderBellChime = async function () {
+    window.toggleBellMute = function () {
+      isBellMuted = !isBellMuted;
+      const btn = document.getElementById("btn-toggle-bell-mute");
+      if (btn) {
+        if (isBellMuted) {
+          btn.textContent = "🔇 Muted";
+          btn.className = "px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold transition cursor-pointer";
+        } else {
+          btn.textContent = "🔊 Sound: ON";
+          btn.className = "px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition cursor-pointer";
+        }
+      }
+    };
+
+    window.playOrderBellChime = async function (forceTest = false) {
+      if (isBellMuted && !forceTest) return;
       try {
         if (window.Tone) {
           await Tone.start();
