@@ -879,7 +879,7 @@
         try {
           const perm = await Notification.requestPermission();
           if (perm === "granted") {
-            if (txt) txt.textContent = "✅ Phone alerts enabled! You will be notified when ready.";
+            if (txt) txt.textContent = "✅ Phone alerts enabled! Keep this tab open (don't swipe away) to receive alerts.";
             if (btn) btn.classList.add("hidden");
             showToast("Phone notification alerts enabled!");
           } else {
@@ -895,7 +895,6 @@
         if (!("Notification" in window) || Notification.permission !== "granted") return;
         const options = {
           body,
-          icon: "https://api.qrserver.com/v1/create-qr-code/?size=192x192&data=CampusCafeteria",
           vibrate: [200, 100, 200],
           tag: "canteen-order-status",
           renotify: true,
@@ -1410,7 +1409,7 @@
           if ("Notification" in window && Notification.permission === "granted") {
             const pText = document.getElementById("push-permission-text");
             const pBtn = document.getElementById("enable-push-btn");
-            if (pText) pText.textContent = "✅ Phone alerts enabled! You will be notified when ready.";
+            if (pText) pText.textContent = "✅ Phone alerts enabled! Keep this tab open (don't swipe away) to receive alerts.";
             if (pBtn) pBtn.classList.add("hidden");
           }
           switchView("view-order-confirmed");
