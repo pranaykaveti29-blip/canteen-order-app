@@ -934,11 +934,8 @@
       // LIVE CLOCK & MENU TIMING (11:30 AM - 4:15 PM FOR ALL ORDERS)
       // =========================================================
       function isOrderingOpen() {
-        const now = new Date();
-        const totalMinutes = now.getHours() * 60 + now.getMinutes();
-        const openMinutes = 11 * 60 + 30; // 11:30 AM (690)
-        const closeMinutes = 16 * 60 + 15; // 4:15 PM (975)
-        return totalMinutes >= openMinutes && totalMinutes <= closeMinutes;
+     return true; // TEMPORARY FOR TESTING
+     const now = new Date();
       }
 
       function updateClock() {
