@@ -875,10 +875,11 @@
       // Helper to send a true background push via your free Vercel endpoint
       async function triggerServerPush(order, title, body) {
         if (!order || !order.fcmToken || PUSH_SERVER_URL.includes("YOUR_VERCEL_APP")) {
+          console.warn("Push skipped — missing fcmToken on order:", order?.id);
           return;
         }
         try {
-          await fetch(PUSH_SERVER_URL, {
+          const resp = await fetch(PUSH_SERVER_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -887,8 +888,39 @@
               body,
             }),
           });
+          if (!resp.ok) {
+            console.warn("Push server error:", resp.status, await resp.text());
+          }
         } catch (err) {
           console.warn("Server push failed:", err);
+        }
+      }
+
+      // Silently fetch & cache FCM token whenever permission is already granted
+      async function ensureFcmToken(orderIdToPatch = null) {
+        if (!("Notification" in window) || Notification.permission !== "granted") {
+          return null;
+        }
+        try {
+          const reg = swRegistration || (await navigator.serviceWorker.ready);
+          const fcmToken = await getToken(messaging, {
+            vapidKey: FCM_VAPID_KEY,
+            serviceWorkerRegistration: reg,
+          });
+          if (fcmToken) {
+            appState.fcmToken = fcmToken;
+            try {
+              localStorage.setItem("canteen_fcm_token", fcmToken);
+            } catch (_) {}
+            const targetId = orderIdToPatch || appState.lastOrderId;
+            if (targetId) {
+              await updateDoc(doc(db, "orders", targetId), { fcmToken }).catch(() => {});
+            }
+          }
+          return fcmToken;
+        } catch (err) {
+          console.warn("ensureFcmToken error:", err);
+          return null;
         }
       }
 
@@ -899,6 +931,8 @@
           .register("./firebase-messaging-sw.js")
           .then((reg) => {
             swRegistration = reg;
+            // Auto-fetch FCM token if permission was already granted earlier
+            ensureFcmToken();
           })
           .catch((err) => console.warn("SW registration skipped:", err));
       }
@@ -1462,12 +1496,13 @@
             .join("");
 
           appState.cart = {};
-          // Hide Enable button if permission was already granted
+          // Hide Enable button if permission was already granted AND ensure fcmToken is attached
           if ("Notification" in window && Notification.permission === "granted") {
             const pText = document.getElementById("push-permission-text");
             const pBtn = document.getElementById("enable-push-btn");
-            if (pText) pText.textContent = "✅ Phone alerts enabled! Keep this tab open (don't swipe away) to receive alerts.";
+            if (pText) pText.textContent = "✅ Phone alerts enabled! You will be notified even if Chrome is closed.";
             if (pBtn) pBtn.classList.add("hidden");
+            ensureFcmToken(docRef.id);
           }
           switchView("view-order-confirmed");
         } catch (err) {
