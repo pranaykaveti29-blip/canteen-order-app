@@ -856,8 +856,8 @@
       const db = getFirestore(app);
 
       const DEFAULT_OWNER_PASSCODE = "canteen2026";
-      const SESSION_TTL_MS = 5 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
-
+      const SESSION_TTL_MS = 15 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
+      const MAX_QTY_PER_ITEM = 5; // Prevent prank orders with infinite quantity
       // Unique per-browser device ID stored in sessionStorage/memory fallback
       function getDeviceToken() {
         try {
@@ -1090,6 +1090,10 @@
           mode: "Eat In",
         };
         const nextQty = currentEntry.qty + delta;
+        if (nextQty > MAX_QTY_PER_ITEM) {
+          showToast(`Maximum ${MAX_QTY_PER_ITEM} per dish allowed in one order.`, true);
+          return;
+        }
         if (nextQty <= 0) {
           delete appState.cart[itemId];
         } else {
@@ -1164,7 +1168,7 @@
                     : `<div class="flex items-center gap-2 bg-amber-50 border border-amber-300 rounded-xl px-2 py-1">
                         <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white hover:bg-amber-100 text-gray-900 font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer">−</button>
                         <span class="text-xs font-extrabold text-gray-900 min-w-[1.25rem] text-center">${qty}</span>
-                        <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer">+</button>
+                        <button onclick="updateCartQty('${item.id}', 1)" ${qty >= MAX_QTY_PER_ITEM ? 'disabled class="w-6 h-6 rounded-lg bg-gray-200 text-gray-400 font-bold text-sm flex items-center justify-center cursor-not-allowed"' : 'class="w-6 h-6 rounded-lg bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold text-sm flex items-center justify-center shadow-2xs cursor-pointer"'}>+</button>
                       </div>`
                 }
               </div>
