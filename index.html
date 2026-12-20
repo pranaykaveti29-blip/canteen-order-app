@@ -424,8 +424,8 @@
               />
             </svg>
           </div>
-          <h2 class="text-xl font-extrabold text-gray-900">Order Confirmed!</h2>
-          <p class="text-xs text-gray-500">
+          <h2 id="receipt-heading" class="text-xl font-extrabold text-gray-900">Order Confirmed!</h2>
+          <p id="receipt-status-banner" class="text-xs text-gray-500">
             Status: <span class="font-bold text-amber-700">🟡 Pending Payment</span>. Walk to the counter and pay to start cooking.
           </p>
         </div>
@@ -922,6 +922,8 @@
         currentStudentRoll: null,
         // cart stores { [itemId]: { qty: number, mode: 'Eat In' | 'Parcel' } }
         cart: {},
+        lastOrderId: null,
+        lastOrderStatus: null,
         isOwnerAuthenticated: false,
         isSoundMuted: false,
       };
@@ -934,8 +936,12 @@
       // LIVE CLOCK & MENU TIMING (11:30 AM - 4:15 PM FOR ALL ORDERS)
       // =========================================================
       function isOrderingOpen() {
-     return true; // TEMPORARY FOR TESTING
-     const now = new Date();
+        return true; // Temporarily unlocked for testing — remove this line to restore the 11:30 AM - 4:15 PM lock
+        const now = new Date();
+        const totalMinutes = now.getHours() * 60 + now.getMinutes();
+        const openMinutes = 11 * 60 + 30; // 11:30 AM (690)
+        const closeMinutes = 16 * 60 + 15; // 4:15 PM (975)
+        return totalMinutes >= openMinutes && totalMinutes <= closeMinutes;
       }
 
       function updateClock() {
@@ -1290,7 +1296,7 @@
         btn.textContent = "Sending Order...";
 
         try {
-          await addDoc(collection(db, "orders"), {
+          const docRef = await addDoc(collection(db, "orders"), {
             rollNumber: appState.currentStudentRoll,
             orderType: summaryType,
             items: entries,
@@ -1299,6 +1305,12 @@
             timeStr: nowStr,
             createdAt: Date.now(),
           });
+
+          appState.lastOrderId = docRef.id;
+          appState.lastOrderStatus = "pending";
+          document.getElementById("receipt-heading").textContent = "Order Confirmed!";
+          document.getElementById("receipt-status-banner").innerHTML =
+            'Status: <span class="font-bold text-amber-700">🟡 Pending Payment</span>. Walk to the counter and pay to start cooking.';
 
           document.getElementById("receipt-roll").textContent =
             appState.currentStudentRoll;
@@ -1879,6 +1891,48 @@
               renderOwnerOrders();
               if (hasBrandNewOrder) {
                 playOrderBellChime(false);
+              }
+            }
+
+            // Live notification for the student on the receipt screen
+            if (appState.lastOrderId) {
+              const myOrder = incoming.find((o) => o.id === appState.lastOrderId);
+              const headingEl = document.getElementById("receipt-heading");
+              const bannerEl = document.getElementById("receipt-status-banner");
+
+              if (myOrder) {
+                if (myOrder.status === "paid" && appState.lastOrderStatus !== "paid") {
+                  appState.lastOrderStatus = "paid";
+                  if (headingEl) headingEl.textContent = "Payment Received!";
+                  if (bannerEl) {
+                    bannerEl.innerHTML =
+                      'Status: <span class="font-bold text-emerald-700">🟢 Paid & Preparing</span>. Your food is being cooked now.';
+                  }
+                  showToast("Payment received! Your order is now being prepared.");
+                }
+              } else if (
+                appState.lastOrderStatus === "paid" ||
+                appState.lastOrderStatus === "pending"
+              ) {
+                const wasPaid = appState.lastOrderStatus === "paid";
+                appState.lastOrderId = null;
+                appState.lastOrderStatus = null;
+                if (wasPaid) {
+                  if (headingEl) headingEl.textContent = "Order Ready!";
+                  if (bannerEl) {
+                    bannerEl.innerHTML =
+                      'Status: <span class="font-bold text-emerald-700">✅ Ready for Pickup</span>. Please collect your order at the counter.';
+                  }
+                  showToast("Your order is ready! Please pick it up at the counter.");
+                  playOrderBellChime(false);
+                } else {
+                  if (headingEl) headingEl.textContent = "Order Cancelled";
+                  if (bannerEl) {
+                    bannerEl.innerHTML =
+                      'Status: <span class="font-bold text-red-600">❌ Cancelled</span>. This unpaid order was removed by staff.';
+                  }
+                  showToast("Your unpaid order was cancelled by staff.", true);
+                }
               }
             }
           },
