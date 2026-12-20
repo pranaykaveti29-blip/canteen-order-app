@@ -869,8 +869,8 @@
       // Web Push VAPID key from Firebase Console -> Project Settings -> Cloud Messaging
       const FCM_VAPID_KEY = "BH9gZOSiHxAefKutyznd3HNmXf7Ew6y0BPzfpC7jDckVqJXCnpQXn_FCCioW0c9OZKZUFbm5q2Z9Ldi6z7y3MQA";
 
-      // TODO: Paste your deployed Vercel function URL (e.g. https://canteen-push.vercel.app/api/notify)
-      const PUSH_SERVER_URL = "https://YOUR_VERCEL_APP.vercel.app/api/notify";
+      // Live deployed Vercel serverless function URL for background FCM Web Push
+      const PUSH_SERVER_URL = "https://canteen-order-app-xi.vercel.app/api/notify";
 
       // Helper to send a true background push via your free Vercel endpoint
       async function triggerServerPush(order, title, body) {
