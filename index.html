@@ -913,13 +913,13 @@
       const DEFAULT_OWNER_PASSCODE = "canteen2026";
       const SESSION_TTL_MS = 15 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
       const MAX_QTY_PER_ITEM = 5; // Prevent prank orders with infinite quantity
-      // Unique per-browser device ID stored in sessionStorage/memory fallback
+      // Unique per-browser device ID stored in localStorage (survives closing/swiping tabs)
       function getDeviceToken() {
         try {
-          let token = sessionStorage.getItem("canteen_device_token");
+          let token = localStorage.getItem("canteen_device_token");
           if (!token) {
             token = "dev_" + Math.random().toString(36).slice(2, 11);
-            sessionStorage.setItem("canteen_device_token", token);
+            localStorage.setItem("canteen_device_token", token);
           }
           return token;
         } catch (e) {
