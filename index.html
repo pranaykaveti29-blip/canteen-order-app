@@ -846,6 +846,10 @@
         deleteDoc,
         onSnapshot,
       } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import {
+        getMessaging,
+        getToken,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
 
       // Firebase Configuration for campus-cafeteria-56092
       const firebaseConfig = {
@@ -860,11 +864,42 @@
 
       const app = initializeApp(firebaseConfig);
       const db = getFirestore(app);
+      const messaging = getMessaging(app);
+
+      // Web Push VAPID key from Firebase Console -> Project Settings -> Cloud Messaging
+      const FCM_VAPID_KEY = "BH9gZOSiHxAefKutyznd3HNmXf7Ew6y0BPzfpC7jDckVqJXCnpQXn_FCCioW0c9OZKZUFbm5q2Z9Ldi6z7y3MQA";
+
+      // TODO: Paste your deployed Vercel function URL (e.g. https://canteen-push.vercel.app/api/notify)
+      const PUSH_SERVER_URL = "https://YOUR_VERCEL_APP.vercel.app/api/notify";
+
+      // Helper to send a true background push via your free Vercel endpoint
+      async function triggerServerPush(order, title, body) {
+        if (!order || !order.fcmToken || PUSH_SERVER_URL.includes("YOUR_VERCEL_APP")) {
+          return;
+        }
+        try {
+          await fetch(PUSH_SERVER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: order.fcmToken,
+              title,
+              body,
+            }),
+          });
+        } catch (err) {
+          console.warn("Server push failed:", err);
+        }
+      }
 
       // Register background Service Worker for system/lock-screen notifications
+      let swRegistration = null;
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker
           .register("./firebase-messaging-sw.js")
+          .then((reg) => {
+            swRegistration = reg;
+          })
           .catch((err) => console.warn("SW registration skipped:", err));
       }
 
@@ -879,7 +914,27 @@
         try {
           const perm = await Notification.requestPermission();
           if (perm === "granted") {
-            if (txt) txt.textContent = "✅ Phone alerts enabled! Keep this tab open (don't swipe away) to receive alerts.";
+            let fcmToken = null;
+            if (!FCM_VAPID_KEY.includes("YOUR_VAPID_KEY")) {
+              try {
+                const reg = swRegistration || (await navigator.serviceWorker.ready);
+                fcmToken = await getToken(messaging, {
+                  vapidKey: FCM_VAPID_KEY,
+                  serviceWorkerRegistration: reg,
+                });
+              } catch (tokenErr) {
+                console.warn("FCM token fetch skipped:", tokenErr);
+              }
+            }
+            if (fcmToken) {
+              appState.fcmToken = fcmToken;
+              if (appState.lastOrderId) {
+                await updateDoc(doc(db, "orders", appState.lastOrderId), {
+                  fcmToken,
+                }).catch(() => {});
+              }
+            }
+            if (txt) txt.textContent = "✅ Phone alerts enabled! You will be notified even if Chrome is closed.";
             if (btn) btn.classList.add("hidden");
             showToast("Phone notification alerts enabled!");
           } else {
@@ -990,6 +1045,7 @@
         cart: {},
         lastOrderId: null,
         lastOrderStatus: null,
+        fcmToken: null,
         isOwnerAuthenticated: false,
         isSoundMuted: false,
       };
@@ -1370,6 +1426,7 @@
             items: entries,
             totalAmount,
             status: "pending",
+            fcmToken: appState.fcmToken || null,
             timeStr: nowStr,
             createdAt: Date.now(),
           });
@@ -1599,9 +1656,15 @@
 
       async function markOrderAsPaid(orderId) {
         try {
+          const order = appState.orders.find((o) => o.id === orderId);
           await updateDoc(doc(db, "orders", orderId), {
             status: "paid",
           });
+          triggerServerPush(
+            order,
+            "Payment Received!",
+            "Your canteen order is now being prepared."
+          );
           showToast("Order marked as Paid & Preparing!");
         } catch (err) {
           console.error("Failed to mark order paid:", err);
@@ -1612,7 +1675,21 @@
 
       async function completeAndClearOrder(orderId) {
         try {
+          const order = appState.orders.find((o) => o.id === orderId);
           await deleteDoc(doc(db, "orders", orderId));
+          if (order && order.status === "paid") {
+            triggerServerPush(
+              order,
+              "Order Ready! 🍽️",
+              "Please pick up your order at the canteen counter."
+            );
+          } else if (order) {
+            triggerServerPush(
+              order,
+              "Order Cancelled",
+              "Your unpaid canteen order was removed by staff."
+            );
+          }
           showToast("Order marked as completed and cleared.");
         } catch (err) {
           console.error("Failed to clear order:", err);
