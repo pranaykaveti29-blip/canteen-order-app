@@ -430,6 +430,23 @@
           </p>
         </div>
 
+        <!-- Lock-screen / Notification Bar Alert Prompt -->
+        <div
+          id="push-permission-box"
+          class="bg-blue-50/90 border border-blue-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900"
+        >
+          <span id="push-permission-text">
+            Want a phone alert even if your screen turns off?
+          </span>
+          <button
+            id="enable-push-btn"
+            onclick="enablePushNotifications()"
+            class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition cursor-pointer shrink-0"
+          >
+            🔔 Enable Phone Alerts
+          </button>
+        </div>
+
         <div
           class="bg-gray-50 border border-gray-200 rounded-2xl p-5 space-y-3 text-sm"
         >
@@ -844,6 +861,56 @@
       const app = initializeApp(firebaseConfig);
       const db = getFirestore(app);
 
+      // Register background Service Worker for system/lock-screen notifications
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("./firebase-messaging-sw.js")
+          .catch((err) => console.warn("SW registration skipped:", err));
+      }
+
+      async function enablePushNotifications() {
+        const btn = document.getElementById("enable-push-btn");
+        const txt = document.getElementById("push-permission-text");
+        if (!("Notification" in window)) {
+          if (txt) txt.textContent = "Keep this page open to hear your Order Ready chime.";
+          if (btn) btn.classList.add("hidden");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            if (txt) txt.textContent = "✅ Phone alerts enabled! You will be notified when ready.";
+            if (btn) btn.classList.add("hidden");
+            showToast("Phone notification alerts enabled!");
+          } else {
+            if (txt) txt.textContent = "Alerts blocked. Keep this page open to hear the chime.";
+          }
+        } catch (err) {
+          console.warn("Notification permission error:", err);
+        }
+      }
+      window.enablePushNotifications = enablePushNotifications;
+
+      function sendSystemNotification(title, body) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        const options = {
+          body,
+          icon: "https://api.qrserver.com/v1/create-qr-code/?size=192x192&data=CampusCafeteria",
+          vibrate: [200, 100, 200],
+          tag: "canteen-order-status",
+          renotify: true,
+        };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.ready
+            .then((reg) => reg.showNotification(title, options))
+            .catch(() => new Notification(title, options));
+        } else {
+          try {
+            new Notification(title, options);
+          } catch (_) {}
+        }
+      }
+
       const DEFAULT_OWNER_PASSCODE = "canteen2026";
       const SESSION_TTL_MS = 15 * 60 * 1000; // 15-minute auto-expiry so students never get permanently stuck
       const MAX_QTY_PER_ITEM = 5; // Prevent prank orders with infinite quantity
@@ -1049,6 +1116,8 @@
         const roll = appState.currentStudentRoll;
         appState.currentStudentRoll = null;
         appState.cart = {};
+        appState.lastOrderId = null;
+        appState.lastOrderStatus = null;
         document.getElementById("roll-input").value = "";
         document.getElementById("roll-char-count").textContent = "0 / 10";
         switchView("view-student-login");
@@ -1337,6 +1406,13 @@
             .join("");
 
           appState.cart = {};
+          // Hide Enable button if permission was already granted
+          if ("Notification" in window && Notification.permission === "granted") {
+            const pText = document.getElementById("push-permission-text");
+            const pBtn = document.getElementById("enable-push-btn");
+            if (pText) pText.textContent = "✅ Phone alerts enabled! You will be notified when ready.";
+            if (pBtn) pBtn.classList.add("hidden");
+          }
           switchView("view-order-confirmed");
         } catch (err) {
           console.error("Failed to place order:", err);
@@ -1909,6 +1985,10 @@
                       'Status: <span class="font-bold text-emerald-700">🟢 Paid & Preparing</span>. Your food is being cooked now.';
                   }
                   showToast("Payment received! Your order is now being prepared.");
+                  sendSystemNotification(
+                    "Payment Received!",
+                    "Your canteen order is now being prepared."
+                  );
                 }
               } else if (
                 appState.lastOrderStatus === "paid" ||
@@ -1925,6 +2005,10 @@
                   }
                   showToast("Your order is ready! Please pick it up at the counter.");
                   playOrderBellChime(false);
+                  sendSystemNotification(
+                    "Order Ready! 🍽️",
+                    "Please pick up your order at the canteen counter."
+                  );
                 } else {
                   if (headingEl) headingEl.textContent = "Order Cancelled";
                   if (bannerEl) {
@@ -1932,6 +2016,10 @@
                       'Status: <span class="font-bold text-red-600">❌ Cancelled</span>. This unpaid order was removed by staff.';
                   }
                   showToast("Your unpaid order was cancelled by staff.", true);
+                  sendSystemNotification(
+                    "Order Cancelled",
+                    "Your unpaid canteen order was removed by staff."
+                  );
                 }
               }
             }
