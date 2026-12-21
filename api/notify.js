@@ -12,6 +12,9 @@ if (!admin.apps.length) {
   });
 }
 
+const APP_BASE_URL = "https://pranaykaveti29-blip.github.io/canteen-order-app";
+const NOTIFICATION_ICON = `${APP_BASE_URL}/logo.png`;
+
 export default async function handler(req, res) {
   // Allow CORS from your GitHub Pages site
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -39,12 +42,14 @@ export default async function handler(req, res) {
       },
       webpush: {
         notification: {
+          icon: NOTIFICATION_ICON,
+          badge: NOTIFICATION_ICON,
           vibrate: [200, 100, 200],
           tag: "canteen-order-status",
           renotify: true,
         },
         fcmOptions: {
-          link: "https://pranaykaveti29-blip.github.io/canteen-order-app/",
+          link: `${APP_BASE_URL}/`,
         },
       },
     });

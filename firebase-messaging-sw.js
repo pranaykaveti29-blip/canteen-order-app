@@ -6,6 +6,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// Change this to "./logo.png" once you put your own logo.png file in the main folder!
+const NOTIFICATION_ICON = "https://pranaykaveti29-blip.github.io/canteen-order-app/logo.png";
+
 // Handles real FCM Web Push messages even when Chrome is completely swiped away
 self.addEventListener("push", (event) => {
   let title = "Campus Cafeteria";
@@ -30,6 +33,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
+      icon: NOTIFICATION_ICON,
+      badge: NOTIFICATION_ICON,
       vibrate: [200, 100, 200],
       tag: "canteen-order-status",
       renotify: true,
